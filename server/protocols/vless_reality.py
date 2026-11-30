@@ -14,6 +14,12 @@ class VlessReality(Protocol):
         {"key": "sni",         "title": "SNI (сайт для маскировки)", "default": "dl.google.com"},
         {"key": "fingerprint", "title": "uTLS fingerprint",          "default": "chrome"},
         {"key": "flow",        "title": "Flow",                      "default": "xtls-rprx-vision"},
+        # Self SNI: dest указывает на СВОЙ TLS-сервер на ноде (например 127.0.0.1:10443),
+        # а не на публичный сайт. Пусто — старое поведение: dest = sni:443.
+        {"key": "dest",        "title": "dest (свой TLS, необязательно)", "default": ""},
+        {"key": "listen_ip",   "title": "Слушать только этот IP (пусто — все)", "default": ""},
+        {"key": "link_address","title": "Адрес в ссылке (пусто — адрес ноды)", "default": ""},
+        {"key": "exit_node",   "title": "Выход через ноду (имя, пусто — напрямую)", "default": ""},
     ]
 
     def generate_settings(self, given):
@@ -27,7 +33,7 @@ class VlessReality(Protocol):
         s = ib["settings"]
         return {
             "tag": ib["tag"],
-            "listen": "0.0.0.0",
+            "listen": (s.get("listen_ip") or "0.0.0.0"),
             "port": ib["port"],
             "protocol": "vless",
             "settings": {
@@ -38,7 +44,7 @@ class VlessReality(Protocol):
                 "network": "tcp",
                 "security": "reality",
                 "realitySettings": {
-                    "dest": f"{s['sni']}:443",
+                    "dest": (s.get("dest") or "").strip() or f"{s['sni']}:443",
                     "serverNames": [s["sni"]],
                     "privateKey": s["private_key"],
                     "shortIds": [s["short_id"]],
@@ -68,7 +74,8 @@ class VlessReality(Protocol):
             "encryption": "none", "flow": s["flow"], "security": "reality", "sni": s["sni"],
             "fp": s["fingerprint"], "pbk": s["public_key"], "sid": s["short_id"], "type": "tcp",
         }
-        return f"vless://{user['uuid']}@{node['address']}:{ib['port']}?{urlencode(params)}#{quote(name)}"
+        addr = s.get("link_address") or node["address"]
+        return f"vless://{user['uuid']}@{addr}:{ib['port']}?{urlencode(params)}#{quote(name)}"
 
     def singbox(self, ib, node, user, name):
         s = ib["settings"]

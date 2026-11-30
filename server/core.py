@@ -4,9 +4,10 @@ import os
 import secrets
 import time
 import uuid as uuidlib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import adlists
+import happ
 import db
 import protocols
 from config import (DATA_DIR, HWID_STRICT, NODE_ONLINE_TIMEOUT, SUB_SUPPORT_URL, SUB_TITLE, SUB_UPDATE_HOURS,
@@ -50,10 +51,12 @@ SETTINGS_DEFAULTS = {
     # бесплатная выдача: выключена, пока админ не включит
     "free_registration": "false",
     "free_days": "0",          # 0 — бессрочно
-    "free_traffic_gb": "0",    # 0 — без лимита
+    "free_traffic_gb": "0",
+    "free_hwid_limit": "0",    # 0 — без лимита
     "free_per_ip_day": "5",    # новых подписок с одного IP за сутки
     "block_ads": "false",      # отбрасывать рекламные/трекерные домены на всех нодах
     "block_ads_extended": "false",  # + AdGuard DNS filter и RU AdList (см. adlists.py), обновляются раз в сутки
+    "happ_routing": "true",    # профиль маршрутизации для Happ в подписке (см. happ.py)
 }
 
 
@@ -110,6 +113,11 @@ def periodic_maintenance():
         if st != u["status"]:
             db.execute("UPDATE users SET status=? WHERE uuid=?", (st, u["uuid"]))
 
+    # Сессии, которые не закрылись (нода упала или агент не отчитался), закрываем по таймауту,
+    # иначе в журнале подключений копятся вечно открытые строки.
+    cutoff = iso(t - timedelta(minutes=30))
+    db.execute("UPDATE connections SET ended_at=? WHERE ended_at IS NULL AND started_at < ?", (iso(t), cutoff))
+
 
 ADS_PATH = f"{DATA_DIR}/{adlists.ASSET_NAME}"
 ADS_REFRESH_SEC = 24 * 3600
@@ -129,7 +137,17 @@ def refresh_adlists(force: bool = False) -> dict:
     db.set_setting("ads_sha", sha)
     db.set_setting("ads_count", str(count))
     db.set_setting("ads_updated", str(time.time()))
+    refresh_happ()
     return ads_status()
+
+
+def refresh_happ():
+    """Geo-файлы для профиля Happ — после обновления списка рекламы и при старте, если их нет."""
+    try:
+        sizes = happ.build(ADS_PATH)
+        print(f"[happ] geo-файлы собраны: {sizes}", flush=True)
+    except Exception as e:
+        print(f"[happ] не удалось собрать geo-файлы: {e}", flush=True)
 
 
 def ads_status() -> dict:
@@ -188,8 +206,14 @@ def find_node(ref: str) -> dict | None:
 def exit_inbound(node_uuid: str) -> dict | None:
     """Инбаунд ноды, через который принимается транзитный трафик других нод."""
     for ib in load_inbounds(node_uuid):
-        if ib["protocol"] == "vless_reality":
-            return ib
+        if ib["protocol"] != "vless_reality":
+            continue
+        st = ib["settings"]
+        if isinstance(st, str):
+            st = json.loads(st or "{}")
+        if (st.get("exit_node") or "").strip():
+            continue  # это вход с релея, а не выход
+        return ib
     return None
 
 
@@ -220,6 +244,14 @@ def build_node_config(node: dict) -> dict:
     outbounds, chain_rules = [], []
     for ib in inbounds:
         proto = protocols.get(ib["protocol"])
+        # Вход с цепочкой поднимаем только если выход реально доступен. Иначе трафик
+        # молча уходил бы напрямую с этой ноды — так «Германия» отдавала нидерландский
+        # IP, когда выходную ноду отключали.
+        chain_ref = (ib["settings"] or {}).get("exit_node", "")
+        target = find_node(chain_ref) if chain_ref else None
+        if chain_ref and not (target and target["uuid"] != node["uuid"]
+                              and not target["disabled"] and exit_inbound(target["uuid"])):
+            continue
         if proto.core == "xray":
             ib_users = users + bridges if exit_ib and ib["uuid"] == exit_ib["uuid"] else users
             inbound = proto.xray_inbound(ib, ib_users)
@@ -230,8 +262,7 @@ def build_node_config(node: dict) -> dict:
                 certificates += [{"domain": d} for d in domains]
             xray_inbounds.append(inbound)
 
-            target = find_node(ib["settings"].get("exit_node", ""))
-            if target and target["uuid"] != node["uuid"] and not target["disabled"]:
+            if target and target["uuid"] != node["uuid"]:
                 tib = exit_inbound(target["uuid"])
                 if tib:
                     tag = f"exit-{ib['tag']}"
@@ -257,6 +288,8 @@ def build_node_config(node: dict) -> dict:
     xray = None
     if xray_inbounds:
         xray = {
+            # лог доступа нужен агенту для журнала подключений (кто, с какого IP, когда);
+            # сами домены панель не сохраняет
             "log": {"loglevel": "warning"},
             "api": {"tag": "api", "listen": f"127.0.0.1:{XRAY_API_PORT}",
                     "services": ["HandlerService", "StatsService"]},
@@ -272,7 +305,11 @@ def build_node_config(node: dict) -> dict:
             "routing": {"rules": [{"ip": ["geoip:private"], "outboundTag": "block"},
                                   {"protocol": ["bittorrent"], "outboundTag": "block"},
                                   *ads_rules,
-                                  *chain_rules]},
+                                  *chain_rules,
+                                  # fail-closed: на узле-релее всё, что не ушло в цепочку, блокируем.
+                                  # Иначе при недоступном выходе трафик пользователя вышел бы
+                                  # напрямую с адреса входа — именно так его и палят.
+                                  *([{"network": "tcp,udp", "outboundTag": "block"}] if chain_rules else [])]},
         }
 
     body = {"xray": xray, "services": services, "firewall": firewall, "certificates": certificates}
@@ -283,21 +320,39 @@ def build_node_config(node: dict) -> dict:
 
 
 def apply_traffic(node_uuid: str, traffic: dict):
-    """traffic = {user_uuid: [uplink, downlink]} — дельта с прошлого отчёта."""
-    total, ts, day = 0, iso(now()), now().strftime("%Y-%m-%d")
+    """traffic = {user_uuid: [uplink, downlink]} — дельта с прошлого отчёта.
+
+    Трафик служебных пользователей цепочек (мосты, их нет в users) — это тот же трафик
+    людей, уже посчитанный на входной ноде. Он идёт в transit_daily и в итоги не попадает,
+    иначе трафик и «активные за день» удваивались."""
+    ts, day = iso(now()), now().strftime("%Y-%m-%d")
+    deltas = {}
+    for user_uuid, (up, down) in traffic.items():
+        d = int(up) + int(down)
+        if d > 0:
+            deltas[user_uuid] = d
+    if not deltas:
+        return
+    marks = ",".join("?" * len(deltas))
+    known = {r["uuid"] for r in db.query(f"SELECT uuid FROM users WHERE uuid IN ({marks})", tuple(deltas))}
+    real = transit = 0
     with db.tx() as c:
-        for user_uuid, (up, down) in traffic.items():
-            delta = int(up) + int(down)
-            if delta <= 0:
+        for user_uuid, delta in deltas.items():
+            if user_uuid not in known:
+                transit += delta
                 continue
-            total += delta
+            real += delta
             c.execute("UPDATE users SET used_bytes=used_bytes+?, lifetime_used_bytes=lifetime_used_bytes+?, "
                       "online_at=? WHERE uuid=?", (delta, delta, ts, user_uuid))
             c.execute("INSERT INTO user_traffic_daily(day, user_uuid, bytes) VALUES(?,?,?) "
                       "ON CONFLICT(day, user_uuid) DO UPDATE SET bytes=bytes+excluded.bytes", (day, user_uuid, delta))
-        if total:
-            c.execute("UPDATE nodes SET traffic_bytes=traffic_bytes+? WHERE uuid=?", (total, node_uuid))
+        # traffic_bytes ноды — полная нагрузка (люди + транзит)
+        c.execute("UPDATE nodes SET traffic_bytes=traffic_bytes+? WHERE uuid=?", (real + transit, node_uuid))
+        if real:
             c.execute("INSERT INTO traffic_daily(day, node_uuid, bytes) VALUES(?,?,?) "
-                      "ON CONFLICT(day, node_uuid) DO UPDATE SET bytes=bytes+excluded.bytes", (day, node_uuid, total))
-    for user_uuid in traffic:
+                      "ON CONFLICT(day, node_uuid) DO UPDATE SET bytes=bytes+excluded.bytes", (day, node_uuid, real))
+        if transit:
+            c.execute("INSERT INTO transit_daily(day, node_uuid, bytes) VALUES(?,?,?) "
+                      "ON CONFLICT(day, node_uuid) DO UPDATE SET bytes=bytes+excluded.bytes", (day, node_uuid, transit))
+    for user_uuid in known:
         refresh_user_status(user_uuid)

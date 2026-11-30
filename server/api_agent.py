@@ -1,5 +1,6 @@
 """Эндпоинты для агентов на нодах и скрипты установки."""
 import json
+from datetime import timedelta
 import os
 import re
 import time
@@ -39,6 +40,33 @@ async def agent_report(request: Request, node: dict = Depends(require_node)):
     traffic = body.get("traffic") or {}
     if traffic:
         core.apply_traffic(node["uuid"], traffic)
+
+    # Журнал подключений: агент присылает закрытые сессии (кто, с какого IP, когда, сколько).
+    conns = body.get("connections") or []
+    if isinstance(conns, list) and conns:
+        rows = []
+        for c in conns[:500]:
+            if not isinstance(c, dict):
+                continue
+            rows.append((
+                str(c.get("user") or "")[:64], str(c.get("username") or "")[:64],
+                str(c.get("ip") or "")[:64], node["uuid"], node["name"],
+                str(c.get("started_at") or "")[:32], str(c.get("ended_at") or "")[:32],
+                int(c.get("bytes_up") or 0), int(c.get("bytes_down") or 0)))
+        if rows:
+            # подставим логины, чтобы в выгрузке было понятно, кто это
+            uuids = {r[0] for r in rows if r[0]}
+            names = {}
+            if uuids:
+                marks = ",".join("?" * len(uuids))
+                names = {r["uuid"]: r["username"] for r in
+                         db.query(f"SELECT uuid, username FROM users WHERE uuid IN ({marks})", tuple(uuids))}
+                rows = [(r[0], names.get(r[0]) or r[1], *r[2:]) for r in rows]
+            db.executemany(
+                "INSERT INTO connections(user_uuid, username, ip, node_uuid, node_name, started_at, ended_at, "
+                "bytes_up, bytes_down) VALUES(?,?,?,?,?,?,?,?,?)", rows)
+        # храним 90 дней
+        db.execute("DELETE FROM connections WHERE started_at < ?", (core.iso(core.now() - timedelta(days=90)),))
     uptime = body.get("core_uptime")
     db.execute(
         "UPDATE nodes SET last_seen=?, core_version=?, core_started=?, agent_version=?, "

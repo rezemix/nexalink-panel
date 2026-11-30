@@ -28,9 +28,11 @@ class Hysteria2(Protocol):
     transport = "udp"
     default_port = 8443
     fields = [
+        {"key": "domain",     "title": "Домен с настоящим сертификатом (пусто — самоподписанный)", "default": ""},
         {"key": "sni",        "title": "SNI / сайт-маскировка", "default": "dl.google.com"},
         {"key": "up_mbps",    "title": "Лимит upload, Мбит/с (0 — без)",   "default": 0},
         {"key": "down_mbps",  "title": "Лимит download, Мбит/с (0 — без)", "default": 0},
+        {"key": "exit_socks", "title": "Выход через локальный SOCKS ( relay, напр. 127.0.0.1:1080)", "default": ""},
     ]
 
     def generate_settings(self, given):
@@ -48,11 +50,18 @@ class Hysteria2(Protocol):
         # YAML — надмножество JSON, hysteria читает такой конфиг
         cfg = {
             "listen": f":{ib['port']}",
-            "tls": {"cert": f"{base}.crt", "key": f"{base}.key"},
+            "tls": ({"cert": f"/etc/vpnagent/certs/{s['domain']}/fullchain.pem",
+                     "key": f"/etc/vpnagent/certs/{s['domain']}/key.pem"}
+                    if s.get("domain") else {"cert": f"{base}.crt", "key": f"{base}.key"}),
             "auth": {"type": "userpass", "userpass": {u["uuid"]: u["uuid"] for u in users}},
             "masquerade": {"type": "proxy", "proxy": {"url": f"https://{s['sni']}", "rewriteHost": True}},
             "trafficStats": {"listen": f"127.0.0.1:{s['stats_port']}", "secret": s["private_stats_secret"]},
         }
+        if s.get("exit_socks"):
+            # весь трафик уходит в локальный SOCKS (на Москве это туннель до Финляндии),
+            # чтобы адрес выходной ноды не был виден пользователю
+            cfg["outbounds"] = [{"name": "relay", "type": "socks5", "socks5": {"addr": s["exit_socks"]}}]
+            cfg["acl"] = {"inline": ["relay(all)"]}
         if int(s.get("up_mbps") or 0) or int(s.get("down_mbps") or 0):
             cfg["bandwidth"] = {"up": f"{int(s['up_mbps'] or 0)} mbps", "down": f"{int(s['down_mbps'] or 0)} mbps"}
         if not users:
@@ -86,14 +95,20 @@ class Hysteria2(Protocol):
 
     def link(self, ib, node, user, name):
         s = ib["settings"]
-        params = {"sni": s["sni"], "insecure": "1", "pinSHA256": s["pin_sha256"]}
+        if s.get("domain"):
+            # настоящий сертификат: проверка работает штатно, insecure не нужен
+            params = {"sni": s["domain"]}
+        else:
+            params = {"sni": s["sni"], "insecure": "1", "pinSHA256": s["pin_sha256"]}
         return f"hysteria2://{quote(self._auth(user), safe='')}@{node['address']}:{ib['port']}?{urlencode(params)}#{quote(name)}"
 
     def singbox(self, ib, node, user, name):
         s = ib["settings"]
+        tls = {"enabled": True, "server_name": s.get("domain") or s["sni"]}
+        if not s.get("domain"):
+            tls["insecure"] = True
         return {"type": "hysteria2", "tag": name, "server": node["address"], "server_port": ib["port"],
-                "password": self._auth(user),
-                "tls": {"enabled": True, "server_name": s["sni"], "insecure": True}}
+                "password": self._auth(user), "tls": tls}
 
     def clash(self, ib, node, user, name):
         s = ib["settings"]

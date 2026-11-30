@@ -1,0 +1,156 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>NEXALINK — макет: поделиться и доступ для другого устройства</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef0f3;font-family:Inter,system-ui,sans-serif;color:#0a1f3a}
+h1{font-size:24px;margin:28px 24px 4px} .lead{margin:0 24px 24px;color:#566074}
+.row{display:flex;flex-wrap:wrap;gap:28px;padding:0 24px 40px;justify-content:center}
+.shot{display:flex;flex-direction:column;align-items:center;gap:10px}
+.cap{font-size:14px;color:#566074;font-weight:500}
+
+/* телефон */
+.phone{width:300px;height:640px;border-radius:40px;background:#11151c;padding:10px;box-shadow:0 24px 50px -20px rgba(10,31,58,.45)}
+.scr{position:relative;width:100%;height:100%;border-radius:31px;overflow:hidden;display:flex;flex-direction:column;
+  --bg:#fff;--bg2:#f5f6f8;--card:#fff;--text:#0a1f3a;--muted:#566074;--faint:#8b93a3;--line:#e6e8ec;--btn:#0a1f3a;--btntext:#fff;--accent:#ee451b;--soft:#fdeee8;--ok:#1d9a54;--oksoft:#e3f4ea;
+  background:var(--bg);color:var(--text)}
+.scr.dark{--bg:#0f1218;--bg2:#151922;--card:#181d27;--text:#eceff4;--muted:#a2aab8;--faint:#6e7686;--line:#242a35;--btn:#eceff4;--btntext:#0f1218;--accent:#ff6a3d;--soft:#2b1a14;--ok:#4cc884;--oksoft:#14281d}
+.status{height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:11px;font-weight:600}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 14px 4px}
+.ib{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--text)}
+.ib svg{width:22px;height:22px}
+.brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:15px;letter-spacing:.04em}
+.brand img{width:22px;height:22px;border-radius:6px}
+.body{flex:1;display:flex;flex-direction:column;padding:0 18px 18px}
+
+/* кнопка подключения */
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.power{position:relative;width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:var(--btn);color:var(--btntext);
+  box-shadow:0 18px 36px -14px rgba(10,31,58,.55)}
+.power svg{width:54px;height:54px}
+.power.on{background:var(--ok);color:#fff;box-shadow:0 0 0 14px var(--oksoft),0 18px 36px -14px rgba(29,154,84,.6)}
+.state{text-align:center}
+.state b{display:block;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.state span{font-size:13px;color:var(--muted)}
+.state b.ok{color:var(--ok)}
+.pills{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.pill{font-size:11px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--bg2);color:var(--muted);display:inline-flex;gap:5px;align-items:center}
+.pill i{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block}
+
+/* карточка сервера */
+.server{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.flag{width:38px;height:38px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font-size:19px;flex:none}
+.server .t{flex:1;min-width:0}
+.server small{display:block;font-size:11px;color:var(--faint);font-weight:500}
+.server b{font-size:15px}
+.ping{font-size:12px;font-weight:600;color:var(--ok)}
+.chev{color:var(--faint)}
+
+/* первый запуск */
+.welcome{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:0 6px}
+.welcome .logo{width:64px;height:64px;border-radius:18px;margin-bottom:6px}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.welcome h2{margin:0;font-size:27px;line-height:1.15;letter-spacing:-.02em}
+.welcome p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:999px;background:var(--btn);color:var(--btntext);font-weight:600;font-size:16px}
+.btn.line{background:transparent;color:var(--text);border:1.5px solid var(--line)}
+.link{text-align:center;font-size:13px;font-weight:600;color:var(--muted)}
+.note{font-size:12px;color:var(--faint);display:flex;gap:6px;align-items:center}
+.note svg{width:14px;height:14px;color:var(--ok)}
+
+/* шторка выбора сервера */
+.dim{position:absolute;inset:0;background:rgba(10,15,25,.38)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 16px 18px}
+.grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.sheet h3{margin:0 0 10px;font-size:17px}
+.opt{display:flex;align-items:center;gap:12px;padding:10px 6px;border-radius:14px}
+.opt.sel{background:var(--bg2)}
+.opt .t{flex:1}
+.opt b{font-size:14px;display:block}
+.opt small{font-size:11px;color:var(--faint)}
+.check{width:20px;height:20px;border-radius:50%;background:var(--btn);color:var(--btntext);display:grid;place-items:center}
+.check svg{width:12px;height:12px}
+.sep{height:1px;background:var(--line);margin:4px 6px}
+
+/* мой доступ */
+.page h2{margin:6px 0 4px;font-size:22px}
+.page p{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.5}
+.card{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:14px;margin-bottom:12px}
+.mono{font:12px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--bg2);padding:10px;border-radius:10px;margin:8px 0 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two .btn{height:44px;font-size:14px}
+.rowline{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:6px 0}
+.rowline span{color:var(--muted)}
+.switch{width:40px;height:24px;border-radius:12px;background:var(--ok);position:relative}
+.switch::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+
+
+.sec{font-size:11px;font-weight:700;color:var(--faint);letter-spacing:.06em;text-transform:uppercase;margin:4px 2px 8px}
+.act{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:16px;margin-bottom:8px}
+.act .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;flex:none}
+.act .ic.a{background:#e8eef7}.act .ic.b{background:#fdeee8}
+.act .t{flex:1}.act b{display:block;font-size:14px}.act small{font-size:11px;color:var(--muted)}
+.act .chev{font-size:18px}
+.sheetbig{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 18px 18px}
+.qrbox{width:150px;height:150px;margin:6px auto 12px;border-radius:16px;border:1px solid var(--line);display:grid;place-items:center;background:#fff}
+.qrbox i{width:124px;height:124px;display:block;background:
+ conic-gradient(from 90deg at 18% 18%,#0a1f3a 25%,transparent 0) 0 0/50% 50%,
+ repeating-linear-gradient(90deg,#0a1f3a 0 6px,transparent 6px 11px),repeating-linear-gradient(0deg,#0a1f3a 0 5px,transparent 5px 13px);
+ -webkit-mask:radial-gradient(circle at 50% 50%,#000 60%,#000 0);opacity:.85;border-radius:4px}
+.hint{font-size:12px;color:var(--muted);text-align:center;margin:0 0 12px;line-height:1.45}
+.steps2{font-size:12px;color:var(--muted);margin:0 0 12px;padding-left:18px;line-height:1.6}
+.preview{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--bg2);font-size:12.5px;line-height:1.5;margin-bottom:12px}
+.preview b{font-size:13px}
+.preview a{color:#2563eb;text-decoration:none}
+</style></head><body><svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></g></symbol>
+  <symbol id="power" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></g></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<h1>NEXALINK — поделиться и доступ для другого устройства</h1>
+<p class="lead">Получить доступ можно и на сайте, и прямо в приложении. Для iPhone — QR-код в Happ.</p>
+<div class="row">
+ <div class="shot"><div class="phone"><div class="scr"><div class="status"><span>12:50</span><span>VPN ●●● 85%</span></div>
+  <div class="top"><div class="ib"><svg><use href="#back"/></svg></div><div class="brand">Мой доступ</div><div class="ib"></div></div>
+  <div class="body page">
+    <div class="sec">Этот телефон</div>
+    <div class="card" style="padding:12px">
+      <div class="mono" style="margin:0 0 10px">https://sub.example.com/XXXXXXXX</div>
+      <div class="two"><div class="btn">Копировать</div><div class="btn line">Поделиться</div></div>
+    </div>
+    <div class="sec">Другие устройства</div>
+    <div class="act"><div class="ic a">📱</div><div class="t"><b>Доступ для другого устройства</b><small>iPhone, компьютер, планшет — по QR-коду</small></div><span class="chev">›</span></div>
+    <div class="act"><div class="ic b">💌</div><div class="t"><b>Пригласить друзей</b><small>Отправить ссылку на NEXALINK</small></div><span class="chev">›</span></div>
+    <div class="sec" style="margin-top:6px">Настройки</div>
+    <div class="card" style="padding:10px 14px">
+      <div class="rowline"><span>Блокировать рекламу</span><div class="switch"></div></div>
+      <div class="rowline"><span>Российские сайты — без VPN</span><div class="switch"></div></div>
+    </div>
+  </div></div></div><div class="cap">1 · «Мой доступ»</div></div>
+ <div class="shot"><div class="phone"><div class="scr" style="position:relative"><div class="status"><span>12:50</span><span>VPN ●●● 85%</span></div>
+  <div class="top"><div class="ib"><svg><use href="#back"/></svg></div><div class="brand">Мой доступ</div><div class="ib"></div></div>
+  <div class="dim"></div>
+  <div class="sheetbig">
+    <div class="grab"></div>
+    <h3 style="margin:0 0 4px;font-size:18px">Доступ для другого устройства</h3>
+    <p class="hint" style="text-align:left;margin-bottom:6px">Отдельная бесплатная ссылка — не делите свою.</p>
+    <div class="qrbox"><i></i></div>
+    <ol class="steps2"><li>На iPhone или компьютере установите <b>Happ</b></li><li>В Happ: «+» → «Сканировать QR-код»</li><li>Включите режим «Туннель» и подключитесь</li></ol>
+    <div class="mono" style="margin:0 0 10px">https://sub.example.com/XXXXXXXX</div>
+    <div class="two"><div class="btn">Копировать</div><div class="btn line">Отправить</div></div>
+  </div></div></div><div class="cap">2 · Доступ для другого устройства</div></div>
+ <div class="shot"><div class="phone"><div class="scr" style="position:relative"><div class="status"><span>12:50</span><span>VPN ●●● 85%</span></div>
+  <div class="top"><div class="ib"><svg><use href="#back"/></svg></div><div class="brand">Мой доступ</div><div class="ib"></div></div>
+  <div class="dim"></div>
+  <div class="sheetbig">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><img src="/assets/gagarin-icon.png" style="width:40px;height:40px;border-radius:12px" alt=""><div><b style="font-size:17px">Пригласить друзей</b><div style="font-size:12px;color:var(--muted)">NEXALINK бесплатный для всех</div></div></div>
+    <div class="sec">Друг получит</div>
+    <div class="preview"><b>NEXALINK — бесплатный VPN без регистрации и рекламы 🛰</b><br>Android: <a>nexalink.online/dl/nexalink.apk</a><br>iPhone и компьютер: <a>nexalink.online</a></div>
+    <div class="btn" style="margin-bottom:8px">Отправить приглашение</div>
+    <div class="btn line">Показать QR-код сайта</div>
+  </div></div></div><div class="cap">3 · Пригласить друзей</div></div>
+</div></body></html>

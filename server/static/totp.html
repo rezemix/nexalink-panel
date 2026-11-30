@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Двухфакторный вход — NEXALINK</title>
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--surface:#fff;--surface-2:#f8f9fb;--line:#e6e8ec;--line-2:#d9dce2;
+--text:#101215;--text-2:#4b5059;--muted:#80858f;--accent:#4f46e5;--accent-soft:#eef0ff;
+--good:#12a150;--good-soft:#e6f6ed;--warn:#c27c00;--warn-soft:#fdf3e1;--bad:#d63b3b;--bad-soft:#fde9e9;
+--shadow:0 1px 2px rgba(16,18,21,.04),0 4px 16px rgba(16,18,21,.05);--radius:14px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0c0d10;--surface:#15171c;
+--surface-2:#1b1e24;--line:#262a32;--line-2:#323742;--text:#eceef2;--text-2:#b4b9c3;--muted:#7f8592;
+--accent:#7c74ff;--accent-soft:#23214a;--good:#3cc377;--good-soft:#16301f;--warn:#e3a43a;--warn-soft:#33270f;
+--bad:#f06767;--bad-soft:#3a1b1b;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:40px 20px}
+h1{font-size:22px;margin:0 0 6px;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:13px;margin:0 0 22px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.state{display:inline-flex;align-items:center;gap:8px;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+.state.on{color:var(--good);border-color:var(--good-soft);background:var(--good-soft)}
+.state.off{color:var(--muted);background:var(--surface-2)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--text);
+padding:9px 14px;border-radius:10px;font:inherit;font-size:13px;cursor:pointer}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--bad);border-color:var(--bad-soft)}
+input{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;width:150px;letter-spacing:.2em}
+input:focus{outline:none;border-color:var(--accent)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.qr{background:#fff;padding:10px;border-radius:12px;display:inline-block;border:1px solid var(--line)}
+.qr img{display:block;width:220px;height:220px}
+.secret{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--surface-2);border:1px solid var(--line);
+border-radius:8px;padding:8px 10px;word-break:break-all;margin-top:10px}
+ol{margin:10px 0 0;padding-left:20px;color:var(--text-2)}
+ol li{margin:4px 0}
+.hint{font-size:12px;color:var(--muted);margin-top:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--text);color:var(--bg);
+padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style></head>
+<body><div class="wrap"><div class="nx-back" style="display:flex;align-items:center;gap:12px;margin-bottom:18px"><a href="/" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--muted);font-size:13px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Панель управления</a><span style="color:var(--line-2)">/</span><span style="font-size:13px;color:var(--text-2)">Двухфакторный вход</span></div>
+<h1>Двухфакторный вход</h1>
+<p class="sub">Код из приложения-аутентификатора (Google Authenticator, Aegis, 1Password, «Ключи» на iPhone) — второй шаг после пароля.
+Если телефон потеряется, вход останется по паролю только через сервер.</p>
+<div class="card" id="status"><span class="state off" id="st">Проверяю…</span></div>
+<div class="card" id="setup" style="display:none">
+  <b>Подключение</b>
+  <ol>
+    <li>Откройте приложение-аутентификатор и отсканируйте QR-код.</li>
+    <li>Введите код из приложения ниже и нажмите «Включить».</li>
+    <li>Сохраните секрет на случай смены телефона.</li>
+  </ol>
+  <div class="row"><div class="qr"><img id="qr" alt="QR"></div>
+    <div><div class="secret" id="secret"></div><div class="hint">Резерв: введите этот секрет вручную в приложении.</div></div>
+  </div>
+  <div class="row"><input id="code" inputmode="numeric" placeholder="000000" maxlength="6">
+    <button class="btn primary" id="enable">Включить</button></div>
+</div>
+<div class="card" id="manage" style="display:none">
+  <b>Отключить защиту</b>
+  <p class="hint">Понадобится действующий код — чтобы отключить не мог кто-то с вашим паролем.</p>
+  <div class="row"><input id="code2" inputmode="numeric" placeholder="000000" maxlength="6">
+    <button class="btn danger" id="disable">Отключить 2FA</button></div>
+</div>
+<div class="card" id="start" style="display:none">
+  <b>Защита выключена</b>
+  <p class="hint">Включите её: пароль теперь передаётся в интернете, второй фактор закрывает вход даже при утечке.</p>
+  <div class="row"><button class="btn primary" id="begin">Настроить</button></div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+if (params.get('token')) localStorage.setItem('panel_token', params.get('token'));
+const token = localStorage.getItem('panel_token') || '';
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._x); t._x=setTimeout(()=>t.classList.remove('on'),2600); }
+async function api(path, opts={}){
+  const r = await fetch(path, {...opts, headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json',...(opts.headers||{})}});
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(j.detail || ('HTTP '+r.status));
+  return j;
+}
+function show(enabled){
+  $('#st').textContent = enabled ? 'Включён' : 'Выключен';
+  $('#st').className = 'state ' + (enabled ? 'on' : 'off');
+  $('#start').style.display = enabled ? 'none' : '';
+  $('#manage').style.display = enabled ? '' : 'none';
+  $('#setup').style.display = 'none';
+}
+async function refresh(){ try { const s = await api('/api/admin/totp'); show(s.response.enabled); } catch(e){ toast(e.message); } }
+$('#begin').onclick = async () => {
+  try {
+    const s = await api('/api/admin/totp/setup', {method:'POST', body:'{}'});
+    $('#qr').src = s.response.qr; $('#secret').textContent = s.response.secret;
+    $('#setup').style.display = ''; $('#start').style.display = 'none';
+  } catch(e){ toast(e.message); }
+};
+$('#enable').onclick = async () => {
+  try { await api('/api/admin/totp/enable', {method:'POST', body: JSON.stringify({code: $('#code').value.trim()})});
+    toast('2FA включён'); refresh(); } catch(e){ toast(e.message); }
+};
+$('#disable').onclick = async () => {
+  try { await api('/api/admin/totp/disable', {method:'POST', body: JSON.stringify({code: $('#code2').value.trim()})});
+    toast('2FA отключён'); refresh(); } catch(e){ toast(e.message); }
+};
+refresh();
+</script></body></html>

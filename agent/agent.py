@@ -11,6 +11,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -18,7 +19,7 @@ import time
 import urllib.error
 import urllib.request
 
-AGENT_VERSION = "1.3.0"
+AGENT_VERSION = "1.4.4"
 
 CONF_PATH  = "/etc/vpnagent/agent.json"
 STATE_PATH = "/var/lib/vpnagent/state.json"
@@ -32,6 +33,8 @@ ACME       = "/root/.acme.sh/acme.sh"
 # если :80 занят (например, Caddy панели), acme.sh слушает здесь, а Caddy
 # проксирует на него /.well-known/acme-challenge/
 ACME_ALT_PORT = 8402
+SESSION_IDLE = 600                   # 10 минут тишины — сессия считается закрытой
+RE_ACCESS = re.compile(r"from \[?([0-9a-fA-F:.]+)\]?:\d+ .*email: ([0-9a-fA-F-]{36})")
 POLL       = 10
 
 
@@ -138,7 +141,7 @@ def xray_hot_update(old, new):
         if added:
             ib = copy.deepcopy(inbounds[tag])
             ib["settings"]["clients"] = added
-            fd, tmp = tempfile.mkstemp(suffix=".json")
+            fd, tmp = tempfile.mkstemp(suffix=".json", dir=os.path.dirname(XRAY_CONF))
             with os.fdopen(fd, "w") as f:
                 json.dump({"inbounds": [ib]}, f)
             rc, out = run([XRAY_BIN, "api", "adu", f"--server={XRAY_API}", tmp])
@@ -164,7 +167,10 @@ def apply_xray(new):
         if xray_hot_update(old, new):
             write_file(XRAY_CONF, json.dumps(new, indent=2))
             return
-    fd, tmp = tempfile.mkstemp(suffix=".json")
+    # временный файл — рядом с целевым: /tmp на новых системах это tmpfs, и os.replace
+    # оттуда падает с «Invalid cross-device link», оставляя ноду без конфига
+    os.makedirs(os.path.dirname(XRAY_CONF), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(suffix=".json", dir=os.path.dirname(XRAY_CONF))
     with os.fdopen(fd, "w") as f:
         json.dump(new, f, indent=2)
     rc, out = run([XRAY_BIN, "run", "-test", "-c", tmp])
@@ -448,6 +454,76 @@ def self_update(panel):
     sys.exit(0)
 
 
+def _iso(ts):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))
+
+
+def read_access_log(state):
+    """Новые строки журнала xray из journald. Возвращает [(ip, user_uuid)].
+
+    Пишем без изменения конфига xray: он и так пишет в journald строки вида
+    «from 1.2.3.4:5678 accepted tcp:host:443 [tag >> direct] email: <uuid>».
+    Читаем строго после курсора — дублей и пропусков нет.
+    """
+    cursor = state.get("conn_cursor")
+    cmd = ["journalctl", "-u", "xray", "-o", "cat", "--no-pager", "--show-cursor"]
+    cmd += ["--after-cursor", str(cursor)] if cursor else ["--since", "-3min"]
+    rc, out = run(cmd)
+    if rc != 0 or not out:
+        return []
+    found, new_cursor = [], None
+    for line in out.splitlines():
+        if line.startswith("-- cursor:"):
+            new_cursor = line.split(":", 1)[1].strip()
+            continue
+        m = RE_ACCESS.search(line)
+        if m:
+            found.append((m.group(1), m.group(2)))
+    if new_cursor:
+        state["conn_cursor"] = new_cursor
+    return found
+
+
+def close_session(state, user):
+    """Закрывает сессию пользователя и ставит её в очередь на отправку."""
+    s = state.get("sessions", {}).pop(user, None)
+    if not s:
+        return
+    if s["last"] - s["started"] < 30 and s["up"] + s["down"] == 0:
+        return
+    state.setdefault("pending_conns", []).append({
+        "user": user, "ip": s.get("ip"), "started_at": _iso(s["started"]), "ended_at": _iso(s["last"]),
+        "bytes_up": int(s["up"]), "bytes_down": int(s["down"]),
+    })
+
+
+def track_connections(state, traffic):
+    """Журнал подключений: сопоставляет лог доступа (IP + пользователь) с трафиком."""
+    now = time.time()
+    sessions = state.setdefault("sessions", {})
+    for ip, user in read_access_log(state):
+        cur = sessions.get(user)
+        if cur and cur.get("ip") != ip:
+            close_session(state, user)
+            cur = None
+        if cur is None:
+            sessions[user] = {"ip": ip, "started": now, "last": now, "up": 0, "down": 0}
+        else:
+            cur["last"] = now
+    for user, (up, down) in (traffic or {}).items():
+        cur = sessions.get(user)
+        if cur:
+            cur["up"] += up
+            cur["down"] += down
+            cur["last"] = now
+    for user in [u for u, v in sessions.items() if now - v["last"] > SESSION_IDLE]:
+        close_session(state, user)
+    # ограничим очередь, чтобы не росла при недоступной панели
+    queue = state.get("pending_conns") or []
+    if len(queue) > 2000:
+        state["pending_conns"] = queue[-2000:]
+
+
 def merge(into, traffic):
     for user, (up, down) in traffic.items():
         t = into.setdefault(user, [0, 0])
@@ -467,6 +543,10 @@ def main():
     while True:
         error = None
         traffic, online = xray_stats()
+        try:
+            track_connections(state, traffic)
+        except Exception as e:
+            log("журнал подключений:", e)
         merge(state["pending"], traffic)
         merge(state["pending"], service_stats(state))
 
@@ -507,9 +587,11 @@ def main():
                 "error": error,
                 "users_online": online,
                 "traffic": state["pending"],
+                "connections": state.get("pending_conns") or [],
                 "sys": system_stats(),
             })
             state["pending"] = {}
+            state["pending_conns"] = []
         except Exception as e:
             log("отчёт не отправлен:", e)
 

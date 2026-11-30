@@ -72,6 +72,12 @@ CREATE TABLE IF NOT EXISTS traffic_daily (
     bytes     INTEGER DEFAULT 0,
     PRIMARY KEY (day, node_uuid)
 );
+CREATE TABLE IF NOT EXISTS transit_daily (
+    day       TEXT NOT NULL,
+    node_uuid TEXT NOT NULL,
+    bytes     INTEGER DEFAULT 0,
+    PRIMARY KEY (day, node_uuid)
+);
 CREATE TABLE IF NOT EXISTS user_traffic_daily (
     day       TEXT NOT NULL,
     user_uuid TEXT NOT NULL,
@@ -97,6 +103,22 @@ CREATE TABLE IF NOT EXISTS free_signups (
 );
 CREATE INDEX IF NOT EXISTS free_signups_ip ON free_signups(ip, created_at);
 CREATE INDEX IF NOT EXISTS free_signups_hwid ON free_signups(hwid);
+CREATE TABLE IF NOT EXISTS connections (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_uuid   TEXT,
+    username    TEXT,
+    ip          TEXT,
+    node_uuid   TEXT,
+    node_name   TEXT,
+    started_at  TEXT,
+    ended_at    TEXT,
+    bytes_up    INTEGER DEFAULT 0,
+    bytes_down  INTEGER DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS connections_user ON connections(user_uuid, started_at);
+CREATE INDEX IF NOT EXISTS connections_ip ON connections(ip, started_at);
+CREATE INDEX IF NOT EXISTS connections_started ON connections(started_at);
+
 CREATE TABLE IF NOT EXISTS online_samples (
     ts INTEGER PRIMARY KEY,
     n  INTEGER NOT NULL
@@ -149,6 +171,11 @@ def query_one(sql, args=()):
     with _lock:
         row = _conn.execute(sql, args).fetchone()
         return dict(row) if row else None
+
+
+def executemany(sql, rows):
+    with tx() as c:
+        c.executemany(sql, rows)
 
 
 def execute(sql, args=()):

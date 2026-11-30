@@ -6,10 +6,12 @@ import time
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
+import api_abuse
 import api_agent
 import api_nodes
 import api_users
 import core
+import happ
 import db
 import public
 import stats
@@ -26,11 +28,22 @@ app.include_router(api_agent.router)
 app.include_router(subscription.router)
 app.include_router(public.router)
 app.include_router(stats.router)
+app.include_router(api_abuse.router)
+
+
+@app.get("/totp", include_in_schema=False)
+def totp_page():
+    return FileResponse(os.path.join(STATIC, "totp.html"), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/abuse", include_in_schema=False)
+def abuse_page():
+    return FileResponse(os.path.join(STATIC, "abuse.html"), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/", include_in_schema=False)
 def admin_page():
-    return FileResponse(os.path.join(STATIC, "admin.html"))
+    return FileResponse(os.path.join(STATIC, "admin.html"), headers={"Cache-Control": "no-store"})
 
 
 async def _maintenance_loop():
@@ -75,3 +88,5 @@ async def startup():
     asyncio.create_task(_maintenance_loop())
     asyncio.create_task(_adlists_loop())
     asyncio.create_task(_stats_loop())
+    if not happ.ready():
+        asyncio.create_task(asyncio.to_thread(core.refresh_happ))

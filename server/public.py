@@ -16,6 +16,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 import core
+import happ
 import db
 from config import PUBLIC_CORS_ORIGINS, SUB_PUBLIC_URL, TRUSTED_PROXIES
 
@@ -54,6 +55,16 @@ def public_adlist():
                         headers={"X-Content-SHA256": sha, "ETag": f'"{sha}"', "Cache-Control": "public, max-age=3600"})
 
 
+@router.get("/api/public/happ/{name}", include_in_schema=False)
+def happ_geofile(name: str):
+    """Компактные geo-файлы для профиля маршрутизации Happ (см. happ.py)."""
+    key = {"geosite-full.dat": "geosite-full", "geosite-lite.dat": "geosite-lite", "geoip.dat": "geoip"}.get(name)
+    path = happ.FILES.get(key) if key else None
+    if not path or not os.path.exists(path):
+        return Response(status_code=404)
+    return FileResponse(path, media_type="application/octet-stream", headers={"Cache-Control": "public, max-age=3600"})
+
+
 @router.options("/api/public/register", include_in_schema=False)
 def register_preflight(request: Request):
     return Response(status_code=204, headers=_cors(request))
@@ -84,6 +95,24 @@ async def register(request: Request):
                 return JSONResponse(_out(dict(row), True), headers=headers)
 
         since = core.iso(now - timedelta(days=1))
+
+        # Сайт и приложение считают «устройство» по-разному: человек мог получить доступ
+        # на сайте, а потом поставить приложение — и получить второй аккаунт.
+        # Если из приложения пришёл новый hwid, а с этого IP за сутки уже была веб-выдача
+        # без трафика — отдаём её и запоминаем hwid приложения (чужой аккаунт не отдадим:
+        # берём только аккаунт без активности).
+        if hwid and source == "app":
+            adopted = c.execute(
+                "SELECT u.* FROM free_signups f JOIN users u ON u.uuid = f.user_uuid "
+                "WHERE f.ip = ? AND f.created_at > ? AND f.source LIKE 'web%' AND u.used_bytes = 0 "
+                "ORDER BY f.created_at DESC LIMIT 1", (ip, since)).fetchone()
+            if adopted:
+                if not c.execute("SELECT 1 FROM free_signups WHERE user_uuid = ? AND hwid = ?",
+                                 (adopted["uuid"], hwid)).fetchone():
+                    c.execute("INSERT INTO free_signups(user_uuid, ip, hwid, source, created_at) VALUES(?,?,?,?,?)",
+                              (adopted["uuid"], ip, hwid, "app-adopted", core.iso(now)))
+                return JSONResponse(_out(dict(adopted), True), headers=headers)
+
         count = c.execute("SELECT COUNT(*) FROM free_signups WHERE ip = ? AND created_at > ?", (ip, since)).fetchone()[0]
         if count >= int(s["free_per_ip_day"] or 0):
             return JSONResponse({"detail": "Слишком много новых подписок с вашего адреса, попробуйте завтра"},
@@ -97,7 +126,7 @@ async def register(request: Request):
             "username": "free_" + secrets.token_hex(5), "status": "ACTIVE", "expire_at": core.iso(expire),
             "traffic_limit_bytes": int(float(s["free_traffic_gb"] or 0) * 1024 ** 3),
             "traffic_strategy": "MONTH" if float(s["free_traffic_gb"] or 0) > 0 else "NO_RESET",
-            "hwid_limit": None, "description": f"free ({source})", "used_bytes": 0, "lifetime_used_bytes": 0,
+            "hwid_limit": (int(s.get("free_hwid_limit") or 0) or None), "description": f"free ({source})", "used_bytes": 0, "lifetime_used_bytes": 0,
             "last_reset_at": t, "created_at": t,
         }
         c.execute(f"INSERT INTO users({','.join(user)}) VALUES({','.join('?' * len(user))})", list(user.values()))

@@ -3,9 +3,10 @@ import json
 import os
 import time
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import PlainTextResponse
 
 import core
 import db
@@ -65,6 +66,40 @@ def sample_online():
     db.execute("DELETE FROM online_samples WHERE ts<?", (t - SAMPLES_KEEP_DAYS * 86400,))
 
 
+@router.get("/system/connections", dependencies=[Depends(require_api)])
+def connections(user: str = "", ip: str = "", days: int = 30, limit: int = 500):
+    """Журнал подключений: кто, когда, с какого IP, через какую ноду, сколько скачал.
+    Хранится 90 дней. Ищем по логину или адресу."""
+    days = max(1, min(days, 90))
+    limit = max(1, min(limit, 5000))
+    since = core.iso(core.now() - timedelta(days=days))
+    where, args = ["started_at >= ?"], [since]
+    if user:
+        where.append("(username LIKE ? OR user_uuid LIKE ?)")
+        args += [f"%{user}%", f"%{user}%"]
+    if ip:
+        where.append("ip = ?")
+        args.append(ip)
+    args.append(limit)
+    rows = db.query(
+        "SELECT username, user_uuid, ip, node_name, started_at, ended_at, bytes_up, bytes_down "
+        "FROM connections WHERE " + " AND ".join(where) + " ORDER BY started_at DESC LIMIT ?", tuple(args))
+    return {"response": {"rows": [dict(r) for r in rows], "days": days, "retentionDays": 90}}
+
+
+@router.get("/system/connections.csv", dependencies=[Depends(require_api)])
+def connections_csv(user: str = "", ip: str = "", days: int = 30):
+    """Выгрузка журнала для ответа на официальный запрос."""
+    data = connections(user=user, ip=ip, days=days, limit=5000)["response"]["rows"]
+    out = ["username,user_uuid,ip,node,started_at,ended_at,bytes_up,bytes_down"]
+    for r in data:
+        out.append(",".join(str(r[k]).replace(",", " ") for k in
+                            ("username", "user_uuid", "ip", "node_name", "started_at", "ended_at",
+                             "bytes_up", "bytes_down")))
+    return PlainTextResponse("\n".join(out), media_type="text/csv",
+                             headers={"Content-Disposition": "attachment; filename=connections.csv"})
+
+
 @router.get("/system/analytics", dependencies=[Depends(require_api)])
 def analytics(days: int = 30, online_hours: int = 24):
     days = max(7, min(days, 365))
@@ -74,8 +109,13 @@ def analytics(days: int = 30, online_hours: int = 24):
     start, today = day_list[0], day_list[-1]
     prev_start = _day(t - (2 * days - 1) * 86400)
 
-    users = db.query("SELECT u.uuid, u.created_at, u.description, f.source FROM users u "
-                     "LEFT JOIN free_signups f ON f.user_uuid=u.uuid")
+    # Раньше здесь был JOIN с free_signups — после того как приложение стало
+    # подхватывать аккаунт с сайта, у человека может быть ДВЕ записи о регистрации,
+    # и он считался дважды. Берём по одной строке на пользователя и первый источник.
+    users = db.query(
+        "SELECT u.uuid, u.created_at, u.description, "
+        "(SELECT f.source FROM free_signups f WHERE f.user_uuid=u.uuid ORDER BY f.created_at LIMIT 1) AS source "
+        "FROM users u")
     new_by_day = {d: {k: 0 for k, _ in SOURCES} for d in day_list}
     src_total = {k: 0 for k, _ in SOURCES}
     platforms: dict[str, int] = {}
@@ -96,16 +136,37 @@ def analytics(days: int = 30, online_hours: int = 24):
         elif d >= prev_start:
             new_prev += 1
 
+    # «Люди» — это аккаунты, у которых нет более ранней регистрации с того же адреса
+    # в пределах суток (сайт + приложение одного человека, «ссылка для другого устройства»).
+    def _people_since(since_iso: str) -> int:
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM users u WHERE u.created_at >= ? "
+            "AND COALESCE(u.description,'') NOT LIKE ? "
+            "AND NOT EXISTS ("
+            "  SELECT 1 FROM free_signups f1 JOIN free_signups f2 "
+            "  ON f1.ip = f2.ip AND f1.user_uuid <> f2.user_uuid "
+            "  WHERE f1.user_uuid = u.uuid AND f2.created_at < f1.created_at "
+            "  AND f2.created_at > datetime(f1.created_at, '-1 day'))",
+            (since_iso, IMPORTED_PREFIX + "%"))
+        return row["n"] if row else 0
+
+    new_people_period = _people_since(core.iso(core.from_ts(t - (days - 1) * 86400)))
+    new_people_prev = _people_since(core.iso(core.from_ts(t - (2 * days - 1) * 86400))) - new_people_period
+    new_people_today = _people_since(today + "T00:00:00.000Z")
+
+    # только реальные пользователи: служебные uuid цепочек (мосты) в users не входят,
+    # а их трафик — это повтор трафика людей с входной ноды
+    real = "user_uuid IN (SELECT uuid FROM users)"
     active = {r["day"]: r["n"] for r in db.query(
-        "SELECT day, COUNT(*) AS n FROM user_traffic_daily WHERE day>=? AND bytes>0 GROUP BY day", (start,))}
+        f"SELECT day, COUNT(*) AS n FROM user_traffic_daily WHERE day>=? AND bytes>0 AND {real} GROUP BY day", (start,))}
     opened = {r["day"]: r["n"] for r in db.query(
         "SELECT day, COUNT(*) AS n FROM sub_fetch_daily WHERE day>=? GROUP BY day", (start,))}
     traffic = {r["day"]: r["b"] for r in db.query(
-        "SELECT day, SUM(bytes) AS b FROM traffic_daily WHERE day>=? GROUP BY day", (start,))}
+        f"SELECT day, SUM(bytes) AS b FROM user_traffic_daily WHERE day>=? AND {real} GROUP BY day", (start,))}
 
     def distinct_active(since_day):
         return db.query_one("SELECT COUNT(DISTINCT user_uuid) AS n FROM user_traffic_daily "
-                            "WHERE day>=? AND bytes>0", (since_day,))["n"]
+                            f"WHERE day>=? AND bytes>0 AND {real}", (since_day,))["n"]
 
     wau, mau = distinct_active(_day(t - 6 * 86400)), distinct_active(_day(t - 29 * 86400))
     period_active = distinct_active(start)
@@ -150,7 +211,9 @@ def analytics(days: int = 30, online_hours: int = 24):
         "platforms": sorted(({"name": k, "count": v} for k, v in platforms.items()), key=lambda x: -x["count"]),
         "online": samples,
         "kpi": {
-            "totalUsers": len(users), "newPeriod": new_period, "newPrev": new_prev, "newToday": new_today,
+            "totalUsers": len(users), "newPeriod": new_people_period, "newPrev": max(0, new_people_prev),
+            "newToday": new_people_today,
+            "accountsPeriod": new_period, "accountsToday": new_today,
             "dau": active.get(today, 0), "wau": wau, "mau": mau, "openedToday": opened.get(today, 0),
             "onlineNow": online_now, "onlinePeak24h": peak["n"] if peak else None,
             "onlinePeakAt": peak["ts"] if peak else None,

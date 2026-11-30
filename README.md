@@ -1,155 +1,112 @@
-# NEXALINK Panel
+# NEXALINK
 
-Панель управления VPN-нодами на Xray: пользователи, подписки, ноды и протоколы-плагины.
-На ней работает бесплатный VPN [NEXALINK](https://nexalink.online); Android-клиент — [rezemix/nexalink-android](https://github.com/rezemix/nexalink-android).
+Панель управления VPN-нодами на Xray, агент нод и сайт сервиса.
+На этом коде работает бесплатный VPN [NEXALINK](https://nexalink.online);
+Android-клиент — отдельный репозиторий [rezemix/nexalink-android](https://github.com/rezemix/nexalink-android).
 
-- FastAPI + SQLite, один процесс, без внешних зависимостей вроде Redis или Postgres
-- агент на нодах — один файл на стандартной библиотеке Python, сам ставит Xray, выпускает сертификаты и открывает порты
-- протоколы: VLESS + WebSocket + TLS, VLESS + Reality, VLESS + XHTTP + TLS (в т. ч. через CDN без POST), Shadowsocks, Hysteria2
-- цепочки нод (вход в одной стране, выход в другой) — мост на Reality собирается автоматически
+- FastAPI + SQLite, один процесс, без Redis и Postgres
+- агент на нодах — один файл на стандартной библиотеке Python
+- протоколы: VLESS + WebSocket + TLS, VLESS + Reality, VLESS + XHTTP + TLS,
+  Shadowsocks, Hysteria2
+- цепочки нод: вход в одной стране, выход в другой; мост на Reality собирается сам
 - бесплатная выдача доступа без регистрации (`POST /api/public/register`, лимит на IP)
-- блокировка рекламы на нодах: `geosite:category-ads-all` + собственный список из AdGuard DNS filter и RU AdList, пересобирается раз в сутки
+- блокировка рекламы на нодах: собственный список из AdGuard DNS filter и RU AdList
+  с белым списком крупных сервисов, пересобирается раз в сутки
+- аудит злоупотреблений: дата-центры, перепродажа, поток регистраций
+- 2FA (TOTP) для админки, fail2ban-пример в комплекте
 - статистика: онлайн, активные пользователи, новые по источникам, трафик по нодам
 - API пользователей и нод совместим с RemnaWave
 
-API пользователей и нод совместим с RemnaWave.
+## Состав репозитория
 
 ```
 nexalink-panel/
-├── server/                 FastAPI + SQLite
+├── server/                 панель: FastAPI + SQLite
 │   ├── app.py              точка входа
-│   ├── core.py             статусы пользователей, сборка конфига ноды, учёт трафика
+│   ├── core.py             сборка конфига ноды, учёт трафика, бэкапы, список рекламы
 │   ├── api_users.py        /api/users… (формат RemnaWave)
-│   ├── api_nodes.py        /api/nodes, /api/inbounds, /api/tokens, /api/admin
+│   ├── api_nodes.py        /api/nodes, /api/inbounds, /api/admin, 2FA
 │   ├── api_agent.py        /api/agent/* для нод, /install/node.sh
+│   ├── api_abuse.py        аудит злоупотреблений
 │   ├── subscription.py     /sub/<shortUuid>[/base64|plain|singbox|clash|json]
-│   ├── protocols/          плагины протоколов (подхватываются автоматически)
-│   └── static/admin.html   админка
-├── agent/agent.py          агент ноды (только stdlib Python)
-└── deploy/install-panel.sh установка / обновление панели
+│   ├── happ.py             профиль маршрутизации для Happ
+│   ├── adlists.py          сборка списка блокировки рекламы
+│   ├── protocols/          WS+TLS, Reality, XHTTP, gRPC, Hysteria2, Shadowsocks
+│   └── static/             админка и вспомогательные страницы
+├── agent/agent.py          агент ноды
+├── site/                   сайт сервиса
+│   ├── backend/            FastAPI: выдача доступа, кабинет, блог, чат, отзывы
+│   └── frontend/           статические страницы
+├── deploy/                 примеры systemd, nginx и fail2ban
+└── docs/ARCHITECTURE.md    схема работы и особенности эксплуатации
 ```
 
-## Как это работает
+## Как работает
 
-- **Агент** на ноде раз в 10 с забирает с панели желаемое состояние (`/api/agent/config`)
-  и применяет его, затем отправляет трафик (`/api/agent/report`). Входящие порты на ноде
-  для панели не нужны.
-- Пользователи добавляются/удаляются в xray **через API без перезапуска** (`xray api adu/rmu`).
-  Перезапуск только при изменении самих инбаундов.
-- Протоколы на своём ядре (пример — `hysteria2.py`): агент сам ставит бинарник,
-  раскладывает файлы, создаёт systemd-юнит, открывает порт в ufw и снимает статистику.
-- Когда меняется `AGENT_VERSION` в `agent/agent.py` на панели, агенты обновляются сами.
-- Истечение срока / лимит трафика / сброс по DAY|WEEK|MONTH — фоновая задача раз в 30 с.
-
-## Подписка
-
-`https://<панель>/sub/<shortUuid>` — формат выбирается по User-Agent:
-
-| Клиент | Формат |
-|---|---|
-| Happ, v2rayNG, v2RayTun, Hiddify, Streisand, NekoBox | base64 со ссылками |
-| sing-box (SFA/SFI/SFM) | JSON-конфиг sing-box |
-| Clash / mihomo / Stash | YAML |
-| Браузер | страница с QR и кнопками импорта |
-
-Явно: `/sub/<id>/base64|plain|singbox|clash|json`.
-`json` — для своего приложения: данные пользователя + список серверов с готовыми
-`link`, `singbox`, `clash` для каждого.
-
-Заголовки `subscription-userinfo`, `profile-title`, `profile-update-interval` отдаются —
-приложения показывают трафик/срок и сами обновляют список серверов. Новая нода появляется
-у клиентов при следующем обновлении подписки.
-
-Лимит устройств: заголовок `x-hwid` (Happ, v2RayTun и др.). При превышении вместо серверов
-отдаётся заглушка «⛔ Лимит устройств». `HWID_STRICT=true` — не выдавать подписку без `x-hwid`.
-
-## Протоколы
-
-| id | Что | Ядро |
-|---|---|---|
-| `vless_reality` | VLESS + Reality | xray |
-| `vless_xhttp_tls` | VLESS + XHTTP + TLS (сертификат Let's Encrypt выпускает агент) | xray |
-| `shadowsocks` | Shadowsocks 2022 | xray |
-| `hysteria2` | Hysteria2 (UDP) | своё (пример `core = "service"`) |
-
-**Цепочка нод (`exit_node`).** Любому xray-инбаунду можно указать в настройках
-`exit_node` — имя ноды выхода. Трафик пойдёт на её VLESS Reality инбаунд под служебным
-пользователем, которого панель сама заведёт на ноде выхода. Так сделан вход в РФ
-(XHTTP+TLS на московской ноде) с выходом в интернет через Финляндию.
-
-**Сертификаты.** Протокол возвращает домены в `certificates()`, агент выпускает их через
-acme.sh (`/etc/vpnagent/certs/<домен>/`), автопродление — cron acme.sh. Если :80 занят
-(Caddy панели), acme.sh слушает 8402, а Caddy проксирует туда `/.well-known/acme-challenge/`.
-Пока сертификата нет, агент временно выключает только этот инбаунд и пишет ошибку в статус ноды.
-
-## Свой протокол
-
-Файл `server/protocols/my_proto.py`:
-
-```python
-from .base import Protocol
-
-class MyProto(Protocol):
-    id = "my_proto"
-    title = "My Protocol"
-    core = "xray"             # или "service" — своё ядро
-    transport = "tcp"         # tcp | udp | both — для фаервола ноды
-    default_port = 2053
-    fields = [{"key": "sni", "title": "SNI", "default": "example.com"}]   # редактируется в админке
-
-    def generate_settings(self, given):      # ключи/сертификаты при создании
-        s = super().generate_settings(given); ...; return s
-    def xray_inbound(self, ib, users): ...   # для core = "xray"
-    def service(self, ib, node, users): ...  # для core = "service" (см. hysteria2.py)
-    def link(self, ib, node, user, name): ...     # ссылка для base64-подписки
-    def singbox(self, ib, node, user, name): ...  # outbound sing-box
-    def clash(self, ib, node, user, name): ...    # proxy для Clash
-
-PROTOCOL = MyProto()
+```
+клиент ──VLESS/WS/TLS──▶ вход (релей) ──VLESS/Reality──▶ выход ──▶ интернет
 ```
 
-После перезапуска панели протокол появится в админке («+» у ноды).
+Панель хранит желаемое состояние, агент на ноде спрашивает его каждые несколько секунд
+и применяет, если хеш изменился. Маршрутизация на релее fail-closed: трафик, который
+не ушёл в цепочку, отбрасывается — иначе он выходил бы с адреса входа.
 
-## Установка
+## Быстрый старт
 
-Нужен сервер с Ubuntu/Debian и root.
+### Панель
 
 ```bash
-git clone https://github.com/rezemix/nexalink-panel.git
-cd nexalink-panel
-bash deploy/install-panel.sh            # домен <ip>.sslip.io и HTTPS через Caddy
-# или свой домен:
-DOMAIN=panel.example.com PORT=443 bash deploy/install-panel.sh
+cd server
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+
+export PANEL_DATA=/var/lib/vpnpanel
+export PANEL_PUBLIC_URL=http://127.0.0.1:8000
+export ADMIN_USERNAME=admin
+export ADMIN_PASSWORD='сложный-пароль'
+uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Скрипт выведет адрес админки и пароль. Повторный запуск — обновление: база и пароль сохраняются.
-База — `/var/lib/vpnpanel/panel.db`, настройки — `/etc/vpnpanel/env`.
+### Сайт
 
-### Настройки (`/etc/vpnpanel/env`)
+```bash
+cd site/backend
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+cp ../../.env.example .env   # заполнить
+uvicorn main:app --host 127.0.0.1 --port 8200
+```
 
-| Переменная | Назначение |
+### Агент
+
+```bash
+install -m 0755 agent/agent.py /opt/vpnagent/agent.py
+# /etc/vpnagent/agent.json: {"panel_url": "...", "token": "..."}
+systemctl enable --now vpnagent
+```
+
+## Настройки
+
+Всё, что секретно, читается из окружения — в коде значений по умолчанию нет.
+Список переменных с пояснениями: [.env.example](.env.example).
+
+| переменная | смысл |
 |---|---|
-| `PANEL_PUBLIC_URL` | публичный адрес панели (ссылки подписок, команда установки ноды) |
-| `SUB_PUBLIC_URL` | префикс ссылок подписки, если подписки отдаются с отдельного домена |
-| `SUB_TITLE`, `SUB_SUPPORT_URL`, `SUB_UPDATE_HOURS` | заголовок подписки, ссылка поддержки, интервал обновления |
-| `HWID_STRICT` | требовать идентификатор устройства при запросе подписки |
-| `TRUSTED_PROXIES` | IP прокси, которым доверять `X-Real-IP` (например, nginx сайта) |
-| `PUBLIC_CORS_ORIGINS` | сайты, которым разрешён `POST /api/public/register` из браузера |
-| `APP_NAME`, `APP_PACKAGE`, `APP_SCHEME`, `APP_DOWNLOAD_URL` | своё приложение на странице подписки («Открыть в …») |
-| `SITE_STATS_URL` | JSON со статистикой сайта для раздела «Статистика» (необязательно) |
+| `PANEL_DATA` | каталог с базой SQLite |
+| `PANEL_PUBLIC_URL` | адрес панели, из него строятся подписки |
+| `SUB_PUBLIC_URL` | отдельный адрес подписок |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | первый админ при пустой базе |
+| `TRUSTED_PROXIES` | прокси, которым доверяем `X-Real-IP` |
+| `OUR_EXITS` | адреса выходных нод, исключаются из аудита |
 
-## Новая нода
+## Безопасность
 
-Админка → «Ноды» → «+ Добавить ноду» → выполнить показанную команду на сервере ноды под root.
-Затем добавить протоколы кнопкой «+ Протокол».
-
-## Интеграция с сайтом или ботом
-
-Админка → «Настройки» → создать API-токен. Методы `POST/PATCH /api/users`, `GET /api/users/{uuid}`,
-`GET /api/nodes`, `POST /api/users/bulk/reset-traffic` работают в формате RemnaWave, поэтому
-сайт или бот, написанный под RemnaWave, подключается без изменений. `activeInternalSquads`
-принимается и игнорируется — пользователь получает все ноды.
+- `.env`, база, бэкапы и медиа не хранятся в репозитории.
+- Панель слушает localhost, наружу — только через nginx; для админки включите TOTP
+  и fail2ban (примеры в `deploy/`).
+- Пароли пользователей не хранятся в открытом виде.
+- В репозитории нет реальных адресов серверов и учётных данных.
 
 ## Лицензия
 
-GPL-3.0.
+GNU General Public License v3.0 — см. [LICENSE](LICENSE).

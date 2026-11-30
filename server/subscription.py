@@ -8,9 +8,12 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 
 import core
+import happ
 import db
 import protocols
-from config import APP_DOWNLOAD_URL, APP_NAME, APP_PACKAGE, APP_SCHEME, SUB_PUBLIC_URL
+import subpage
+from config import (APP_DOWNLOAD_URL, APP_NAME, APP_PACKAGE, APP_SCHEME,
+                    SUB_ALIAS_HOSTS, SUB_PUBLIC_URL, SUB_SUPPORT_URL)
 
 router = APIRouter()
 
@@ -34,6 +37,13 @@ def _entries(user: dict):
             # hidden — инбаунд работает (например, как мост для цепочки нод), но клиентам не выдаётся
             if not proto or ib["settings"].get("hidden"):
                 continue
+            # вход с цепочкой, у которого выход недоступен, клиентам не выдаём:
+            # иначе человек получит сервер, чей трафик уйдёт не в ту страну
+            exit_ref = ib["settings"].get("exit_node") or ""
+            if exit_ref:
+                exit_target = core.find_node(exit_ref)
+                if not exit_target or exit_target["disabled"]:
+                    continue
             # allowed_users — инбаунд выдаётся только этим пользователям (тест, платный трафик)
             allowed = ib["settings"].get("allowed_users") or []
             if allowed and user["username"] not in allowed:
@@ -77,21 +87,23 @@ def _check_hwid(user: dict, request: Request) -> str | None:
     """Регистрирует устройство. Возвращает причину отказа или None."""
     limit = user["hwid_limit"]
     hwid = request.headers.get("x-hwid", "").strip()[:128]
-    if not limit:
-        return None
     if not hwid:
         return "⛔ Обновите приложение (нет HWID)" if core.panel_settings()["hwid_strict"] == "true" else None
+    # устройство записываем ВСЕГДА, даже без лимита — иначе в панели не видно,
+    # с каких телефонов заходят. Лимит (если задан) проверяем после записи.
     known = db.query_one("SELECT 1 FROM hwid_devices WHERE user_uuid=? AND hwid=?", (user["uuid"], hwid))
-    if known:
+    if not known:
+        h = request.headers
+        db.execute("INSERT OR IGNORE INTO hwid_devices(user_uuid, hwid, platform, os_version, model, user_agent, created_at) "
+                   "VALUES(?,?,?,?,?,?,?)",
+                   (user["uuid"], hwid, h.get("x-device-os"), h.get("x-ver-os"), h.get("x-device-model"),
+                    h.get("user-agent", "")[:256], core.iso(core.now())))
+    if not limit:
         return None
-    count = db.query_one("SELECT COUNT(*) AS n FROM hwid_devices WHERE user_uuid=?", (user["uuid"],))["n"]
-    if count >= limit:
-        return f"⛔ Лимит устройств: {limit}"
-    h = request.headers
-    db.execute("INSERT OR IGNORE INTO hwid_devices(user_uuid, hwid, platform, os_version, model, user_agent, created_at) "
-               "VALUES(?,?,?,?,?,?,?)",
-               (user["uuid"], hwid, h.get("x-device-os"), h.get("x-ver-os"), h.get("x-device-model"),
-                h.get("user-agent", "")[:256], core.iso(core.now())))
+    allowed = [r["hwid"] for r in db.query(
+        "SELECT hwid FROM hwid_devices WHERE user_uuid=? ORDER BY created_at, rowid LIMIT ?", (user["uuid"], int(limit)))]
+    if hwid not in allowed:
+        return f"⛔ Лимит устройств: {limit}. Уберите лишнее устройство или напишите в чат"
     return None
 
 
@@ -110,6 +122,33 @@ def _headers(user: dict) -> dict:
     if st["sub_support_url"]:
         hdr["support-url"] = st["sub_support_url"]
     return hdr
+
+
+def _happ_auth_headers(request: Request) -> dict:
+    """Happ поднимает на устройстве локальные SOCKS/HTTP-прокси без пароля: любое
+    приложение на телефоне может через них узнать, что включён VPN, и какой у человека
+    внешний IP. Заголовки — стандарт Happ (`auto` = сгенерировать логин/пароль самому).
+    Другим клиентам их не отдаём: заголовки специфичны для Happ."""
+    if not request.headers.get("user-agent", "").lower().startswith("happ"):
+        return {}
+    return {"socks-auth-mode": "auto", "http-auth-mode": "auto"}
+
+
+def _happ_routing(request: Request) -> str | None:
+    """Профиль маршрутизации — только для Happ (другие клиенты могут неверно понять заголовок).
+    На iOS — облегчённый список рекламы: у VPN-расширения iOS жёсткий лимит памяти."""
+    st = core.panel_settings()
+    ua = request.headers.get("user-agent", "").lower()
+    if st.get("happ_routing") != "true" or not ua.startswith("happ") or not happ.ready():
+        return None
+    dev = (request.headers.get("x-device-os", "") + " " + ua).lower()
+    lite = any(k in dev for k in ("ios", "iphone", "ipad"))
+    # В профиле Happ рекламу не блокируем: она уже режется на сервере по нашему списку
+    # с белым списком крупных сервисов. Дублировать блокировку на устройстве опасно:
+    # в geosite:category-ads попадаются целые домены вроде youtube.com, и тогда у
+    # человека перестаёт открываться YouTube, хотя сервер тут ни при чём.
+    ads = "none"
+    return happ.profile(lite=lite, ads=ads)
 
 
 def _singbox_config(outbounds: list[dict]) -> dict:
@@ -160,50 +199,44 @@ def _user_info(user: dict) -> dict:
             "hwidDeviceLimit": user["hwid_limit"], "subscriptionUrl": f"{SUB_PUBLIC_URL}/{user['short_uuid']}"}
 
 
-def _html_page(user: dict, links: list[str]) -> str:
-    SUB_TITLE = core.panel_settings()["sub_title"] or "VPN"
-    sub = f"{SUB_PUBLIC_URL}/{user['short_uuid']}"
-    used = user["used_bytes"] / 1024 ** 3
-    limit = f"{user['traffic_limit_bytes'] / 1024 ** 3:.0f} ГБ" if user["traffic_limit_bytes"] else "∞"
-    apps = [("Happ", f"happ://add/{sub}"), ("v2RayTun", f"v2raytun://import/{sub}"),
-            ("Hiddify", f"hiddify://import/{sub}#{SUB_TITLE}"),
-            ("sing-box", f"sing-box://import-remote-profile?url={sub}#{SUB_TITLE}")]
-    buttons = "".join(f'<a class="btn alt" href="{html.escape(u)}">{n}</a>' for n, u in apps)
-    # Своё приложение: импортирует подписку и само входит в аккаунт. На Android —
+def _public_base(request: Request) -> str:
+    """База ссылки подписки: основной домен либо тот резервный хост, по которому пришли."""
+    # x-original-host ставит nginx: Caddy на панели перезаписывает X-Forwarded-Host
+    host = (request.headers.get("x-original-host")
+            or request.headers.get("x-forwarded-host")
+            or request.headers.get("host") or "").split(":")[0].lower()
+    if host and host in SUB_ALIAS_HOSTS:
+        return f"https://{host}"
+    return SUB_PUBLIC_URL
+
+
+def _html_page(user: dict, servers: list[dict], base: str | None = None) -> str:
+    """Страница для браузера: оформление и QR живут в subpage.py."""
+    brand = core.panel_settings()["sub_title"] or "VPN"
+    sub = f"{base or SUB_PUBLIC_URL}/{user['short_uuid']}"
+    # Своё приложение импортирует подписку и само входит в аккаунт. На Android —
     # intent:// с переходом на скачивание APK, если приложение не установлено.
     app_link = f"{APP_SCHEME}://install-sub?url={quote(sub, safe='')}"
     app_intent = (f"intent://install-sub?url={quote(sub, safe='')}#Intent;scheme={APP_SCHEME};"
                   f"package={APP_PACKAGE};S.browser_fallback_url={quote(APP_DOWNLOAD_URL, safe='')};end")
-    status_text = {"ACTIVE": "активна", "EXPIRED": "истекла", "LIMITED": "трафик закончился",
-                   "DISABLED": "отключена"}.get(core.computed_status(user), user["status"])
-    return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(SUB_TITLE)}</title>
-<style>
-:root{{--bg:#f6f7f9;--fg:#15171a;--muted:#667085;--card:#fff;--line:#e4e7ec;--acc:#2563eb}}
-@media (prefers-color-scheme:dark){{:root{{--bg:#0f1115;--fg:#e8eaed;--muted:#98a2b3;--card:#171a21;--line:#262b35;--acc:#60a5fa}}}}
-body{{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}}
-.wrap{{max-width:640px;margin:0 auto;padding:24px 16px}}
-.card{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}}
-.muted{{color:var(--muted)}} code{{word-break:break-all;font-size:12px}} ul{{padding-left:18px}}
-.btn{{display:inline-block;margin:4px 6px 4px 0;padding:8px 14px;border-radius:8px;background:var(--acc);color:#fff;text-decoration:none}}
-.btn.alt{{background:transparent;color:var(--acc);border:1px solid var(--line)}}
-.btn.main{{display:block;margin:12px 0 8px;padding:14px;text-align:center;font-size:17px;font-weight:600}}
-.muted a{{color:var(--acc)}}
-#qr{{display:flex;justify-content:center;padding:8px;background:#fff;border-radius:8px;width:fit-content;margin:auto}}
-</style></head><body><div class="wrap">
-<h2 style="margin-bottom:4px">{html.escape(SUB_TITLE)}</h2>
-<div class="muted">Подписка {status_text} · до {user['expire_at'][:10]} · трафик {used:.2f} ГБ / {limit}</div>
-<a class="btn main" id="open-app" href="{html.escape(app_link)}">Открыть в {html.escape(APP_NAME)}</a>
-<div class="muted" style="margin-bottom:16px">Приложение само добавит серверы и войдёт в аккаунт.
-Нет приложения? <a href="{html.escape(APP_DOWNLOAD_URL)}">Скачать для Android</a></div>
-<div class="card"><div style="margin-bottom:8px">iPhone и другие приложения:</div>{buttons}
-<p class="muted">Или скопируйте ссылку подписки:</p><code>{html.escape(sub)}</code>
-<div id="qr" style="margin-top:12px"></div></div>
-</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>try{{new QRCode(document.getElementById("qr"),{{text:{json.dumps(sub)},width:200,height:200}})}}catch(e){{}}
-if(/android/i.test(navigator.userAgent))document.getElementById("open-app").href={json.dumps(app_intent)};</script>
-</body></html>"""
+    return subpage.render(
+        user, servers,
+        brand=brand, sub_url=sub, status=core.computed_status(user),
+        app_link=app_link, app_intent=app_intent, app_name=APP_NAME,
+        download_url=APP_DOWNLOAD_URL, support_url=SUB_SUPPORT_URL,
+    )
+
+
+@router.get("/sub/{short_uuid}/qr.svg", include_in_schema=False)
+def subscription_qr(short_uuid: str):
+    """QR со ссылкой подписки. Рисуется на панели, чтобы страница не зависела от CDN."""
+    if not db.query_one("SELECT 1 FROM users WHERE short_uuid=?", (short_uuid,)):
+        raise HTTPException(404, "Not found")
+    svg = subpage.qr_svg(f"{SUB_PUBLIC_URL}/{short_uuid}")
+    if not svg:
+        raise HTTPException(404, "QR unavailable")
+    return Response(svg, media_type="image/svg+xml",
+                    headers={"Cache-Control": "public, max-age=3600"})
 
 
 @router.get("/sub/{short_uuid}")
@@ -228,10 +261,14 @@ def subscription(short_uuid: str, request: Request, fmt: str | None = None):
 
     entries = _stub_entries(reason) if reason else _entries(user)
     headers = _headers(user)
+    routing = _happ_routing(request) if not reason else None
+    if routing:
+        headers["routing"] = routing
+    headers.update(_happ_auth_headers(request))
 
     if fmt == "html":
-        links = [p.link(ib, n, user, name) for p, ib, n, name in entries if not reason]
-        return HTMLResponse(_html_page(user, [l for l in links if l]))
+        servers = [{"name": name, "proto": p.title} for p, ib, n, name in entries] if not reason else []
+        return HTMLResponse(_html_page(user, servers, _public_base(request)))
 
     if fmt == "json":
         servers = []

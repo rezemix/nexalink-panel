@@ -2,3 +2,4 @@ fastapi>=0.110
 uvicorn[standard]>=0.29
 cryptography>=42
 pyyaml>=6
+segno>=1.5

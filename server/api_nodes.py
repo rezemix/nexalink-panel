@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import json
 import secrets
 import sqlite3
@@ -9,7 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 import core
 import db
 import protocols
-from auth import hash_password, issue_session, require_admin, require_api, verify_password
+from auth import (hash_password, issue_session, new_totp_secret, require_admin, require_api,
+                  totp_uri, totp_verify, verify_password)
 from config import PUBLIC_URL
 
 router = APIRouter(prefix="/api")
@@ -57,8 +59,10 @@ def node_out(n: dict, with_secrets=False) -> dict:
         "trafficUsedBytes":  n["traffic_bytes"],
         "inbounds":          [inbound_out(ib) for ib in core.load_inbounds(n["uuid"], only_enabled=False)],
         "sysStats":          json.loads(n["sys_stats"]) if n.get("sys_stats") and online else None,
-        "trafficTodayBytes": (db.query_one("SELECT bytes FROM traffic_daily WHERE day=? AND node_uuid=?",
-                                           (core.now().strftime("%Y-%m-%d"), n["uuid"])) or {}).get("bytes", 0),
+        # нагрузка ноды за сегодня: трафик людей + транзит цепочек (у выходных нод — только транзит)
+        "trafficTodayBytes": sum((db.query_one(f"SELECT bytes FROM {t} WHERE day=? AND node_uuid=?",
+                                               (core.now().strftime("%Y-%m-%d"), n["uuid"])) or {}).get("bytes", 0)
+                                 for t in ("traffic_daily", "transit_daily")),
     }
     if with_secrets:
         out["installCommand"] = install_command(n)
@@ -81,6 +85,13 @@ async def login(request: Request):
     if not a or not verify_password(body.get("password", ""), a["password"]):
         await asyncio.sleep(1)
         raise HTTPException(401, "Неверный логин или пароль")
+    if db.get_setting("totp_enabled") == "1":
+        code = str(body.get("code") or "").strip()
+        if not code:
+            raise HTTPException(401, "Введите код из приложения-аутентификатора")
+        if not totp_verify(db.get_setting("totp_secret") or "", code):
+            await asyncio.sleep(1)
+            raise HTTPException(401, "Неверный код подтверждения")
     return _ok({"accessToken": issue_session(a["username"])})
 
 
@@ -292,11 +303,52 @@ def system_stats():
     online_since = core.iso(core.from_ts(time.time() - 180))
     return _ok({
         "users": {"total": sum(by_status.values()), **{s: by_status.get(s, 0) for s in core.USER_STATUSES}},
-        "nodes": {"total": len(nodes), "online": sum(1 for n in nodes if core.node_online(n))},
+        "nodes": {"total": len([n for n in nodes if not n["disabled"]]),
+                  "online": sum(1 for n in nodes if not n["disabled"] and core.node_online(n))},
         "onlineUsers": db.query_one("SELECT COUNT(*) AS n FROM users WHERE online_at>=?", (online_since,))["n"],
-        "trafficBytes": sum(n["traffic_bytes"] or 0 for n in nodes),
+        # всего за всё время — по людям: сумма по нодам удваивала трафик цепочек
+        "trafficBytes": db.query_one("SELECT COALESCE(SUM(lifetime_used_bytes),0) AS b FROM users")["b"],
         "trafficTodayBytes": (db.query_one("SELECT SUM(bytes) AS b FROM traffic_daily WHERE day=?", (today,)) or {}).get("b") or 0,
         "newUsersToday": db.query_one("SELECT COUNT(*) AS n FROM users WHERE created_at>=?", (today,))["n"],
         "expiringSoon": db.query("SELECT uuid, username, description, expire_at FROM users WHERE status='ACTIVE' "
                                  "AND expire_at<=? ORDER BY expire_at LIMIT 8", (soon,)),
     })
+
+
+@router.post("/admin/totp/setup")
+def totp_setup(who: str = Depends(require_admin)):
+    """Новый секрет: показываем QR, включаем только после подтверждения кодом."""
+    import io as _io
+    import segno
+    secret = new_totp_secret()
+    db.set_setting("totp_secret", secret)
+    db.set_setting("totp_enabled", "0")
+    uri = totp_uri(secret, "admin")
+    buf = _io.BytesIO()
+    segno.make(uri).save(buf, kind="svg", scale=5, border=2, dark="#111111", light="#ffffff")
+    qr = "data:image/svg+xml;base64," + base64.b64encode(buf.getvalue()).decode()
+    return _ok({"secret": secret, "uri": uri, "qr": qr})
+
+
+@router.post("/admin/totp/enable")
+async def totp_enable(request: Request, who: str = Depends(require_admin)):
+    body = await request.json()
+    if not totp_verify(db.get_setting("totp_secret") or "", str(body.get("code") or "")):
+        raise HTTPException(400, "Код не подошёл — проверьте время на телефоне")
+    db.set_setting("totp_enabled", "1")
+    return _ok({"enabled": True})
+
+
+@router.post("/admin/totp/disable")
+async def totp_disable(request: Request, who: str = Depends(require_admin)):
+    body = await request.json()
+    if db.get_setting("totp_enabled") == "1" and not totp_verify(db.get_setting("totp_secret") or "", str(body.get("code") or "")):
+        raise HTTPException(400, "Нужен действующий код, чтобы отключить")
+    db.set_setting("totp_enabled", "0")
+    db.set_setting("totp_secret", "")
+    return _ok({"enabled": False})
+
+
+@router.get("/admin/totp")
+def totp_status(who: str = Depends(require_admin)):
+    return _ok({"enabled": db.get_setting("totp_enabled") == "1"})

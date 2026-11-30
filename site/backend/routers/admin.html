@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Админ-панель — NEXALINK</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48x48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:        #fafaf8;
+  --surface:   #ffffff;
+  --border:    #eceae5;
+  --border-strong: #ddd9d2;
+  --text:      #0a1f3a;
+  --muted:     #6b6b6b;
+  --faint:     #a8a59e;
+  --accent:    #ee451b;
+  --accent-soft: #fdeae4;
+  --navy:      #0a1f3a;
+  --navy-soft: #e7ebf0;
+  --success:   #1a8a4a;
+  --success-soft: #e7f5ec;
+  --warn:      #b9760a;
+  --warn-soft: #fcf2e2;
+  --danger:    #c2362c;
+  --danger-soft: #fbece9;
+
+  --display: 'Inter Tight', sans-serif;
+  --body:    'Inter', sans-serif;
+  --mono:    'JetBrains Mono', monospace;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+.hidden{display:none!important}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--body);font-size:16px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;min-height:100vh;
+}
+
+/* ── LOADING ── */
+#loading{
+  position:fixed;inset:0;z-index:999;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+}
+.load-mark{
+  width:32px;height:32px;border-radius:9px;background:var(--accent);
+  animation:pulse-mark 1.4s ease-in-out infinite;
+}
+@keyframes pulse-mark{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ── NAV ── */
+nav{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:22px 48px;
+  background:rgba(250,250,248,.85);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  font-family:var(--display);font-size:1.15rem;font-weight:600;
+  letter-spacing:-.01em;color:var(--text);text-decoration:none;
+  display:flex;align-items:center;gap:11px;
+}
+.logo-mark{width:44px;height:44px;flex-shrink:0;object-fit:contain}
+.nav-title{font-size:.85rem;color:var(--muted);margin-left:4px}
+.nav-right{display:flex;align-items:center;gap:16px}
+.nav-email{font-size:.85rem;color:var(--muted)}
+
+/* ── BUTTONS ── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px 18px;border-radius:99px;
+  font-family:var(--body);font-size:.875rem;font-weight:500;
+  cursor:pointer;text-decoration:none;border:1px solid transparent;
+  transition:all .15s;white-space:nowrap;
+}
+.btn-ghost{color:var(--text);border-color:var(--border-strong);background:transparent}
+.btn-ghost:hover{background:var(--surface);border-color:var(--text)}
+.btn-primary{background:var(--text);color:var(--bg)}
+.btn-primary:hover{background:var(--accent)}
+.btn-danger{color:var(--danger);border-color:var(--danger-soft)}
+.btn-danger:hover{background:var(--danger-soft)}
+.btn-success{color:var(--success);border-color:var(--success-soft)}
+.btn-success:hover{background:var(--success-soft)}
+.btn-sm{padding:7px 13px;font-size:.78rem}
+
+/* ── LOGIN ── */
+#login-screen{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+}
+.login-box{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+  width:100%;max-width:380px;padding:36px;box-shadow:0 20px 60px rgba(0,0,0,.06);
+}
+.login-title{font-family:var(--display);font-size:1.3rem;font-weight:600;margin-bottom:6px;letter-spacing:-.01em;text-align:center}
+.login-sub{font-size:.85rem;color:var(--muted);text-align:center;margin-bottom:28px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:8px}
+.form-group input{
+  width:100%;background:var(--bg);border:1px solid var(--border-strong);
+  color:var(--text);font-size:.9rem;padding:11px 14px;
+  border-radius:var(--r-sm);outline:none;transition:border-color .15s;font-family:var(--body);
+}
+.form-group input:focus{border-color:var(--accent)}
+.form-error{color:var(--danger);font-size:.8rem;margin-top:10px;text-align:center;display:none}
+
+/* ── LAYOUT ── */
+.container{max-width:1240px;margin:0 auto;padding:32px 24px 80px}
+.cards-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;align-items:start}
+.card-full{grid-column:1 / -1}
+
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:24px;
+}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap}
+.card-title{font-family:var(--display);font-size:1.05rem;font-weight:600;letter-spacing:-.01em}
+.card-sub{font-size:.85rem;color:var(--muted);margin-top:4px}
+
+details.card{padding:0;overflow:hidden}
+details.card summary{
+  list-style:none;cursor:pointer;padding:24px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{
+  content:'';width:10px;height:10px;flex-shrink:0;margin-left:16px;
+  border-right:2px solid var(--faint);border-bottom:2px solid var(--faint);
+  transform:rotate(45deg);transition:transform .2s;
+}
+details.card[open] summary::after{transform:rotate(-135deg)}
+details.card .details-body{padding:0 24px 24px}
+details.card[open] summary{padding-bottom:4px}
+
+/* ── OVERVIEW STAT BOXES ── */
+.stats-overview{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;
+}
+.stat-box{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);
+  padding:18px 20px;
+}
+.stat-box-label{font-size:.78rem;color:var(--muted);margin-bottom:8px}
+.stat-box-value{font-family:var(--display);font-size:1.6rem;font-weight:600;letter-spacing:-.02em}
+.stat-box-value.accent{color:var(--accent)}
+.stat-box-value.success{color:var(--success)}
+.stat-box-sub{font-size:.74rem;color:var(--faint);margin-top:4px}
+
+/* ── CHARTS ── */
+.chart-wrap{position:relative;height:260px}
+.chart-wrap.small{height:220px}
+
+/* ── ACHIEVEMENTS PROGRESS ── */
+.ach-progress-row{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--border)}
+.ach-progress-row:last-child{border-bottom:none}
+.ach-progress-icon{font-size:1.3rem;flex-shrink:0;width:32px;text-align:center}
+.ach-progress-main{flex:1;min-width:0}
+.ach-progress-title{font-size:.88rem;font-weight:500;margin-bottom:6px}
+.ach-progress-bar{height:6px;border-radius:99px;background:var(--border);overflow:hidden}
+.ach-progress-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.ach-progress-count{font-size:.82rem;color:var(--muted);flex-shrink:0;min-width:70px;text-align:right}
+
+/* ── TABLES ── */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th{
+  text-align:left;font-size:.74rem;font-weight:600;color:var(--faint);
+  text-transform:uppercase;letter-spacing:.04em;
+  padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap;
+}
+td{padding:12px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.num{font-family:var(--mono);font-size:.84rem}
+td.muted{color:var(--muted);font-size:.8rem}
+.table-empty{padding:24px;text-align:center;color:var(--faint);font-size:.88rem}
+
+/* ── BADGES ── */
+.pill{
+  display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;
+  font-size:.74rem;font-weight:600;white-space:nowrap;
+}
+.pill-success{background:var(--success-soft);color:var(--success)}
+.pill-warn{background:var(--warn-soft);color:var(--warn)}
+.pill-danger{background:var(--danger-soft);color:var(--danger)}
+.pill-muted{background:var(--border);color:var(--muted)}
+
+.stars-static{color:var(--accent);font-size:.95rem;letter-spacing:1px}
+
+/* ── PROMO FORM ── */
+.promo-form{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.promo-form input{
+  background:var(--bg);border:1px solid var(--border-strong);color:var(--text);
+  font-size:.86rem;padding:10px 14px;border-radius:var(--r-sm);outline:none;font-family:var(--body);
+}
+.promo-form input:focus{border-color:var(--accent)}
+.promo-form input#promo-code{width:140px;font-family:var(--mono);text-transform:uppercase}
+.promo-form input#promo-discount{width:90px}
+.promo-form input#promo-uses{width:90px}
+.promo-form input#promo-expires{width:150px}
+
+.review-text-cell{max-width:320px;font-size:.85rem;line-height:1.5}
+
+@media(max-width:760px){
+  .cards-grid{grid-template-columns:1fr}
+  .chart-wrap{height:220px}
+}
+@media(max-width:640px){
+  nav{padding:18px 24px}
+  .container{padding:24px 16px 60px}
+  .nav-email{display:none}
+}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="load-mark"></div>
+</div>
+
+<!-- LOGIN -->
+<div id="login-screen" class="hidden">
+  <div class="login-box">
+    <div class="login-title">Админ-панель</div>
+    <div class="login-sub">NEXALINK · вход для администраторов</div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="you@example.com" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>Пароль</label>
+      <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="adminLogin()">Войти</button>
+    <div class="form-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="hidden" id="nav">
+  <a class="logo" href="/">
+    <img src="/assets/gagarin-icon.png" alt="NEXALINK" class="logo-mark">
+    NEXALINK
+    <span class="nav-title">· Админ-панель</span>
+  </a>
+  <div class="nav-right">
+    <div class="nav-email" id="nav-email"></div>
+    <button class="btn btn-ghost btn-sm" onclick="logout()">Выйти</button>
+  </div>
+</nav>
+
+<!-- APP -->
+<div class="container hidden" id="app">
+<div class="cards-grid">
+
+  <!-- Overview -->
+  <div class="card card-full">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Обзор</div>
+        <div class="card-sub" id="overview-sub">—</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="loadAll()">↻ Обновить</button>
+    </div>
+    <div class="stats-overview" id="stats-overview"></div>
+  </div>
+
+  <!-- Revenue chart -->
+  <div class="card card-full">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Выручка по дням</div>
+        <div class="card-sub">последние 30 дней</div>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="revenue-chart"></canvas></div>
+  </div>
+
+  <!-- Signups chart -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Регистрации</div>
+        <div class="card-sub">последние 30 дней</div>
+      </div>
+    </div>
+    <div class="chart-wrap small"><canvas id="signups-chart"></canvas></div>
+  </div>
+
+  <!-- Plan distribution -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Продажи по тарифам</div>
+        <div class="card-sub">за всё время</div>
+      </div>
+    </div>
+    <div class="chart-wrap small"><canvas id="plans-chart"></canvas></div>
+  </div>
+
+  <!-- Achievements -->
+  <details class="card card-full">
+    <summary>
+      <div>
+        <div class="card-title">🏆 Достижения пользователей</div>
+        <div class="card-sub" id="ach-sub">—</div>
+      </div>
+    </summary>
+    <div class="details-body" id="ach-progress-list"></div>
+  </details>
+
+  <!-- Reviews moderation -->
+  <details class="card card-full" open>
+    <summary>
+      <div>
+        <div class="card-title">💬 Отзывы</div>
+        <div class="card-sub" id="reviews-sub">—</div>
+      </div>
+    </summary>
+    <div class="details-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Статус</th><th>Имя</th><th>Оценка</th><th>Текст</th>
+              <th>Тариф</th><th>Email</th><th>Дата</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="reviews-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-empty hidden" id="reviews-empty">Отзывов пока нет</div>
+    </div>
+  </details>
+
+  <!-- Promo codes -->
+  <details class="card card-full">
+    <summary>
+      <div>
+        <div class="card-title">🏷️ Промокоды</div>
+        <div class="card-sub" id="promo-sub">—</div>
+      </div>
+    </summary>
+    <div class="details-body">
+      <div class="promo-form">
+        <input type="text" id="promo-code" placeholder="КОД">
+        <input type="number" id="promo-discount" placeholder="Скидка %" min="1" max="100">
+        <input type="number" id="promo-uses" placeholder="Кол-во использований">
+        <input type="date" id="promo-expires" placeholder="Истекает">
+        <button class="btn btn-primary btn-sm" onclick="createPromo()">Создать</button>
+      </div>
+      <div id="promo-error" class="form-error" style="margin-bottom:12px"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Код</th><th>Скидка</th><th>Осталось</th><th>Истекает</th><th>Создан</th><th></th></tr>
+          </thead>
+          <tbody id="promo-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-empty hidden" id="promo-empty">Промокодов нет</div>
+    </div>
+  </details>
+
+  <!-- Recent users -->
+  <details class="card card-full">
+    <summary>
+      <div>
+        <div class="card-title">👤 Пользователи</div>
+        <div class="card-sub" id="users-sub">последние 50</div>
+      </div>
+    </summary>
+    <div class="details-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Email</th><th>Регистрация</th><th>Тариф</th><th>Подписка до</th><th>Статус</th><th>Бонус. дни</th><th>Оплачено всего</th></tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
+  <!-- Recent payments -->
+  <details class="card card-full">
+    <summary>
+      <div>
+        <div class="card-title">💳 Платежи</div>
+        <div class="card-sub" id="payments-sub">последние 50</div>
+      </div>
+    </summary>
+    <div class="details-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Email</th><th>Тариф</th><th>Сумма</th><th>Статус</th><th>Промокод</th><th>Создан</th><th>Оплачен</th></tr>
+          </thead>
+          <tbody id="payments-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
+</div>
+</div>
+
+<script>
+const API = '/api';
+let token = localStorage.getItem('nx_token');
+let charts = {};
+
+const PLAN_NAMES = { trial:'Тестовый', '1m':'Старт', '3m':'Оптимальный', '6m':'Максимум', '1y':'Годовой' };
+
+function showLogin(message) {
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('nav').classList.add('hidden');
+  document.getElementById('app').classList.add('hidden');
+  if (message) {
+    const err = document.getElementById('login-error');
+    err.textContent = message;
+    err.style.display = 'block';
+  }
+}
+
+async function adminLogin() {
+  const email    = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const err = document.getElementById('login-error');
+  err.style.display = 'none';
+
+  if (!email || !password) {
+    err.textContent = 'Заполните email и пароль';
+    err.style.display = 'block';
+    return;
+  }
+
+  try {
+    const res  = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      err.textContent = data.detail || 'Неверный email или пароль';
+      err.style.display = 'block';
+      return;
+    }
+    token = data.token;
+    localStorage.setItem('nx_token', token);
+    document.getElementById('nav-email').textContent = data.email;
+    init();
+  } catch(e) {
+    err.textContent = 'Ошибка сети';
+    err.style.display = 'block';
+  }
+}
+
+function logout() {
+  localStorage.removeItem('nx_token');
+  token = null;
+  showLogin();
+}
+
+async function authedFetch(path, opts = {}) {
+  const res = await fetch(`${API}${path}`, {
+    ...opts,
+    headers: {
+      ...(opts.headers || {}),
+      'Authorization': `Bearer ${token}`,
+    },
+  });
+  if (res.status === 401) { logout(); throw new Error('unauthorized'); }
+  if (res.status === 403) { showLogin('Этот аккаунт не имеет доступа к админ-панели'); localStorage.removeItem('nx_token'); throw new Error('forbidden'); }
+  return res;
+}
+
+function fmtMoney(n) {
+  return Math.round(n).toLocaleString('ru-RU') + ' ₽';
+}
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = new Date(s.replace(' ', 'T'));
+  if (isNaN(d)) return s;
+  return d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+}
+function fmtDateShort(s) {
+  const d = new Date(s);
+  return d.toLocaleDateString('ru-RU', {day:'2-digit', month:'2-digit'});
+}
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[<>&"']/g, c => ({
+    '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;'
+  }[c]));
+}
+
+// ── Overview + charts ───────────────────────────────────────────────────────
+async function loadStats() {
+  const res  = await authedFetch('/admin/stats');
+  const data = await res.json();
+  const o = data.overview;
+
+  document.getElementById('overview-sub').textContent =
+    `Обновлено: ${new Date().toLocaleTimeString('ru-RU')}`;
+
+  const boxes = [
+    { label: 'Выручка всего',      value: fmtMoney(o.total_revenue), cls: 'accent' },
+    { label: 'Выручка сегодня',    value: fmtMoney(o.today_revenue) },
+    { label: 'Выручка за месяц',   value: fmtMoney(o.month_revenue) },
+    { label: 'Активные подписки',  value: o.active_subs, cls: 'success' },
+    { label: 'Пользователей всего',value: o.total_users },
+    { label: 'Регистраций сегодня',value: o.today_signups },
+    { label: 'Регистраций за месяц', value: o.month_signups },
+    { label: 'Активировали триал', value: o.trial_count },
+    { label: 'Рефералов оплатило', value: o.total_referrals },
+    { label: 'Подарков продано',   value: o.gifts_sold },
+    { label: 'Отзывов на проверке',value: o.pending_reviews, cls: o.pending_reviews > 0 ? 'accent' : '' },
+    { label: 'Отзывов опубликовано', value: o.approved_reviews },
+    { label: 'Средний рейтинг',    value: o.avg_rating ? `${o.avg_rating} ★` : '—' },
+  ];
+
+  document.getElementById('stats-overview').innerHTML = boxes.map(b => `
+    <div class="stat-box">
+      <div class="stat-box-label">${b.label}</div>
+      <div class="stat-box-value ${b.cls || ''}">${b.value}</div>
+    </div>
+  `).join('');
+
+  renderRevenueChart(data.revenue_daily);
+  renderSignupsChart(data.signups_daily);
+  renderPlansChart(data.plan_distribution);
+  renderAchievements(data.achievements_distribution, o.total_users);
+}
+
+function renderRevenueChart(daily) {
+  const ctx = document.getElementById('revenue-chart');
+  const labels = daily.map(d => fmtDateShort(d.date));
+  const values = daily.map(d => d.amount);
+
+  if (charts.revenue) charts.revenue.destroy();
+  charts.revenue = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Выручка, ₽',
+        data: values,
+        borderColor: '#ee451b',
+        backgroundColor: 'rgba(238,69,27,.08)',
+        fill: true,
+        tension: .3,
+        pointRadius: 0,
+        borderWidth: 2,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { callback: v => v.toLocaleString('ru-RU') } },
+        x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } },
+      },
+    },
+  });
+}
+
+function renderSignupsChart(daily) {
+  const ctx = document.getElementById('signups-chart');
+  const labels = daily.map(d => fmtDateShort(d.date));
+  const values = daily.map(d => d.count);
+
+  if (charts.signups) charts.signups.destroy();
+  charts.signups = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Регистрации', data: values, backgroundColor: '#0a1f3a', borderRadius: 3 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 } },
+        x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+      },
+    },
+  });
+}
+
+const PLAN_COLORS = ['#ee451b', '#0a1f3a', '#1a8a4a', '#b9760a', '#6b6b6b', '#a8a59e'];
+
+function renderPlansChart(dist) {
+  const ctx = document.getElementById('plans-chart');
+  if (charts.plans) charts.plans.destroy();
+
+  if (!dist.length) {
+    ctx.parentElement.innerHTML = '<div class="table-empty">Пока нет оплаченных подписок</div>';
+    return;
+  }
+
+  charts.plans = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: dist.map(p => p.name),
+      datasets: [{
+        data: dist.map(p => p.revenue),
+        backgroundColor: dist.map((_, i) => PLAN_COLORS[i % PLAN_COLORS.length]),
+        borderWidth: 0,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtMoney(ctx.raw)}` } },
+      },
+    },
+  });
+}
+
+function renderAchievements(dist, totalUsers) {
+  document.getElementById('ach-sub').textContent = `прогресс по ${totalUsers} пользователям`;
+  document.getElementById('ach-progress-list').innerHTML = dist.map(a => {
+    const pct = totalUsers > 0 ? Math.round(a.count / totalUsers * 100) : 0;
+    return `
+      <div class="ach-progress-row">
+        <div class="ach-progress-icon">${a.icon}</div>
+        <div class="ach-progress-main">
+          <div class="ach-progress-title">${escapeHtml(a.title)}</div>
+          <div class="ach-progress-bar"><div class="ach-progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="ach-progress-count">${a.count} (${pct}%)</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── Reviews moderation ───────────────────────────────────────────────────────
+async function loadReviews() {
+  const res = await authedFetch('/admin/reviews');
+  const reviews = await res.json();
+
+  const pending = reviews.filter(r => r.status === 'pending').length;
+  document.getElementById('reviews-sub').textContent =
+    `${reviews.length} всего · ${pending} на проверке`;
+
+  const tbody = document.getElementById('reviews-tbody');
+  const empty = document.getElementById('reviews-empty');
+
+  if (!reviews.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  const statusPill = {
+    pending:  '<span class="pill pill-warn">на проверке</span>',
+    approved: '<span class="pill pill-success">опубликован</span>',
+    rejected: '<span class="pill pill-danger">отклонён</span>',
+  };
+
+  tbody.innerHTML = reviews.map(r => `
+    <tr>
+      <td>${statusPill[r.status] || r.status}</td>
+      <td>${escapeHtml(r.display_name)}</td>
+      <td class="stars-static">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</td>
+      <td class="review-text-cell">${escapeHtml(r.text)}</td>
+      <td class="muted">${PLAN_NAMES[r.plan_id] || r.plan_id || '—'}</td>
+      <td class="muted">${escapeHtml(r.email)}</td>
+      <td class="muted">${fmtDate(r.created_at)}</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${r.status !== 'approved' ? `<button class="btn btn-success btn-sm" onclick="moderateReview(${r.id},'approve')">Опубликовать</button>` : ''}
+          ${r.status !== 'rejected' ? `<button class="btn btn-ghost btn-sm" onclick="moderateReview(${r.id},'reject')">Отклонить</button>` : ''}
+          <button class="btn btn-danger btn-sm" onclick="deleteReview(${r.id})">Удалить</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function moderateReview(id, action) {
+  await authedFetch(`/admin/reviews/${id}/${action}`, { method: 'POST' });
+  loadReviews();
+  loadStats();
+}
+
+async function deleteReview(id) {
+  if (!confirm('Удалить отзыв безвозвратно?')) return;
+  await authedFetch(`/admin/reviews/${id}`, { method: 'DELETE' });
+  loadReviews();
+  loadStats();
+}
+
+// ── Promo codes ──────────────────────────────────────────────────────────────
+async function loadPromos() {
+  const res = await authedFetch('/admin/promo');
+  const promos = await res.json();
+
+  document.getElementById('promo-sub').textContent = `${promos.length} активных`;
+
+  const tbody = document.getElementById('promo-tbody');
+  const empty = document.getElementById('promo-empty');
+
+  if (!promos.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  tbody.innerHTML = promos.map(p => `
+    <tr>
+      <td class="num">${escapeHtml(p.code)}</td>
+      <td>${p.discount_pct}%</td>
+      <td class="muted">${p.uses_left ?? '∞'}</td>
+      <td class="muted">${p.expires_at ? fmtDate(p.expires_at) : '—'}</td>
+      <td class="muted">${fmtDate(p.created_at)}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deletePromo('${escapeHtml(p.code)}')">Удалить</button></td>
+    </tr>
+  `).join('');
+}
+
+async function createPromo() {
+  const code     = document.getElementById('promo-code').value.trim();
+  const discount = Number(document.getElementById('promo-discount').value);
+  const usesVal  = document.getElementById('promo-uses').value;
+  const expires  = document.getElementById('promo-expires').value;
+  const err = document.getElementById('promo-error');
+  err.style.display = 'none';
+
+  if (!code || !discount || discount < 1 || discount > 100) {
+    err.textContent = 'Укажите код и скидку от 1 до 100%';
+    err.style.display = 'block';
+    return;
+  }
+
+  try {
+    const res = await authedFetch('/admin/promo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code,
+        discount_pct: discount,
+        uses_left: usesVal ? Number(usesVal) : null,
+        expires_at: expires || null,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      err.textContent = data.detail || 'Не удалось создать промокод';
+      err.style.display = 'block';
+      return;
+    }
+    document.getElementById('promo-code').value = '';
+    document.getElementById('promo-discount').value = '';
+    document.getElementById('promo-uses').value = '';
+    document.getElementById('promo-expires').value = '';
+    loadPromos();
+  } catch(e) {
+    err.textContent = 'Ошибка сети';
+    err.style.display = 'block';
+  }
+}
+
+async function deletePromo(code) {
+  if (!confirm(`Удалить промокод ${code}?`)) return;
+  await authedFetch(`/admin/promo/${code}`, { method: 'DELETE' });
+  loadPromos();
+}
+
+// ── Users & payments ─────────────────────────────────────────────────────────
+async function loadUsers() {
+  const res = await authedFetch('/admin/users?limit=50');
+  const users = await res.json();
+
+  document.getElementById('users-tbody').innerHTML = users.map(u => {
+    const statusPill = u.plan_id
+      ? (u.sub_active ? '<span class="pill pill-success">активна</span>' : '<span class="pill pill-muted">истекла</span>')
+      : '<span class="pill pill-muted">нет</span>';
+    return `
+      <tr>
+        <td>${escapeHtml(u.email)}</td>
+        <td class="muted">${fmtDate(u.created_at)}</td>
+        <td>${PLAN_NAMES[u.plan_id] || u.plan_id || '—'}</td>
+        <td class="muted">${u.expires_at ? fmtDate(u.expires_at) : '—'}</td>
+        <td>${statusPill}</td>
+        <td class="num">${u.bonus_days}</td>
+        <td class="num">${fmtMoney(u.total_paid)}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function loadPayments() {
+  const res = await authedFetch('/admin/payments?limit=50');
+  const payments = await res.json();
+
+  const statusPill = {
+    paid:    '<span class="pill pill-success">оплачен</span>',
+    pending: '<span class="pill pill-warn">ожидание</span>',
+    failed:  '<span class="pill pill-danger">ошибка</span>',
+  };
+
+  document.getElementById('payments-tbody').innerHTML = payments.map(p => `
+    <tr>
+      <td>${escapeHtml(p.email)}</td>
+      <td>${p.plan_name}</td>
+      <td class="num">${fmtMoney(p.amount_rub)}</td>
+      <td>${statusPill[p.status] || `<span class="pill pill-muted">${p.status}</span>`}</td>
+      <td class="muted">${p.promo_code ? `${escapeHtml(p.promo_code)} (-${p.discount_pct}%)` : '—'}</td>
+      <td class="muted">${fmtDate(p.created_at)}</td>
+      <td class="muted">${p.paid_at ? fmtDate(p.paid_at) : '—'}</td>
+    </tr>
+  `).join('');
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+async function loadAll() {
+  await Promise.all([loadStats(), loadReviews(), loadPromos(), loadUsers(), loadPayments()]);
+}
+
+async function init() {
+  if (!token) { showLogin(); return; }
+  try {
+    const res = await authedFetch('/auth/me').catch(() => null);
+    if (res && res.ok) {
+      const me = await res.json();
+      document.getElementById('nav-email').textContent = me.email || '';
+    }
+    await loadAll();
+    document.getElementById('loading').classList.add('hidden');
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('nav').classList.remove('hidden');
+    document.getElementById('app').classList.remove('hidden');
+  } catch(e) {
+    // showLogin уже вызван внутри authedFetch при 401/403
+  }
+}
+
+document.getElementById('login-password').addEventListener('keydown', e => {
+  if (e.key === 'Enter') adminLogin();
+});
+
+init();
+</script>
+</body>
+</html>

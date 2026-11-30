@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NEXALINK — макет приложения</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef0f3;font-family:Inter,system-ui,sans-serif;color:#0a1f3a}
+h1{font-size:24px;margin:28px 24px 4px} .lead{margin:0 24px 24px;color:#566074}
+.row{display:flex;flex-wrap:wrap;gap:28px;padding:0 24px 40px;justify-content:center}
+.shot{display:flex;flex-direction:column;align-items:center;gap:10px}
+.cap{font-size:14px;color:#566074;font-weight:500}
+
+/* телефон */
+.phone{width:300px;height:640px;border-radius:40px;background:#11151c;padding:10px;box-shadow:0 24px 50px -20px rgba(10,31,58,.45)}
+.scr{position:relative;width:100%;height:100%;border-radius:31px;overflow:hidden;display:flex;flex-direction:column;
+  --bg:#fff;--bg2:#f5f6f8;--card:#fff;--text:#0a1f3a;--muted:#566074;--faint:#8b93a3;--line:#e6e8ec;--btn:#0a1f3a;--btntext:#fff;--accent:#ee451b;--soft:#fdeee8;--ok:#1d9a54;--oksoft:#e3f4ea;
+  background:var(--bg);color:var(--text)}
+.scr.dark{--bg:#0f1218;--bg2:#151922;--card:#181d27;--text:#eceff4;--muted:#a2aab8;--faint:#6e7686;--line:#242a35;--btn:#eceff4;--btntext:#0f1218;--accent:#ff6a3d;--soft:#2b1a14;--ok:#4cc884;--oksoft:#14281d}
+.status{height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:11px;font-weight:600}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 14px 4px}
+.ib{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--text)}
+.ib svg{width:22px;height:22px}
+.brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:15px;letter-spacing:.04em}
+.brand img{width:22px;height:22px;border-radius:6px}
+.body{flex:1;display:flex;flex-direction:column;padding:0 18px 18px}
+
+/* кнопка подключения */
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.power{position:relative;width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:var(--btn);color:var(--btntext);
+  box-shadow:0 18px 36px -14px rgba(10,31,58,.55)}
+.power svg{width:54px;height:54px}
+.power.on{background:var(--ok);color:#fff;box-shadow:0 0 0 14px var(--oksoft),0 18px 36px -14px rgba(29,154,84,.6)}
+.state{text-align:center}
+.state b{display:block;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.state span{font-size:13px;color:var(--muted)}
+.state b.ok{color:var(--ok)}
+.pills{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.pill{font-size:11px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--bg2);color:var(--muted);display:inline-flex;gap:5px;align-items:center}
+.pill i{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block}
+
+/* карточка сервера */
+.server{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.flag{width:38px;height:38px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font-size:19px;flex:none}
+.server .t{flex:1;min-width:0}
+.server small{display:block;font-size:11px;color:var(--faint);font-weight:500}
+.server b{font-size:15px}
+.ping{font-size:12px;font-weight:600;color:var(--ok)}
+.chev{color:var(--faint)}
+
+/* первый запуск */
+.welcome{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:0 6px}
+.welcome .logo{width:64px;height:64px;border-radius:18px;margin-bottom:6px}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.welcome h2{margin:0;font-size:27px;line-height:1.15;letter-spacing:-.02em}
+.welcome p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:999px;background:var(--btn);color:var(--btntext);font-weight:600;font-size:16px}
+.btn.line{background:transparent;color:var(--text);border:1.5px solid var(--line)}
+.link{text-align:center;font-size:13px;font-weight:600;color:var(--muted)}
+.note{font-size:12px;color:var(--faint);display:flex;gap:6px;align-items:center}
+.note svg{width:14px;height:14px;color:var(--ok)}
+
+/* шторка выбора сервера */
+.dim{position:absolute;inset:0;background:rgba(10,15,25,.38)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 16px 18px}
+.grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.sheet h3{margin:0 0 10px;font-size:17px}
+.opt{display:flex;align-items:center;gap:12px;padding:10px 6px;border-radius:14px}
+.opt.sel{background:var(--bg2)}
+.opt .t{flex:1}
+.opt b{font-size:14px;display:block}
+.opt small{font-size:11px;color:var(--faint)}
+.check{width:20px;height:20px;border-radius:50%;background:var(--btn);color:var(--btntext);display:grid;place-items:center}
+.check svg{width:12px;height:12px}
+.sep{height:1px;background:var(--line);margin:4px 6px}
+
+/* мой доступ */
+.page h2{margin:6px 0 4px;font-size:22px}
+.page p{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.5}
+.card{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:14px;margin-bottom:12px}
+.mono{font:12px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--bg2);padding:10px;border-radius:10px;margin:8px 0 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two .btn{height:44px;font-size:14px}
+.rowline{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:6px 0}
+.rowline span{color:var(--muted)}
+.switch{width:40px;height:24px;border-radius:12px;background:var(--ok);position:relative}
+.switch::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></g></symbol>
+  <symbol id="power" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></g></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<h1>NEXALINK — макет приложения</h1>
+<p class="lead">В стиле нового сайта: белый фон, тёмная кнопка, один акцентный цвет, карточки со скруглением.</p>
+
+<div class="row">
+  <!-- 1. Первый запуск -->
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="status"><span>12:30</span><span>●●● 85%</span></div>
+    <div class="body">
+      <div class="welcome">
+        <img class="logo" src="/assets/gagarin-icon.png" alt="">
+        <div class="eyebrow">Некоммерческий проект</div>
+        <h2>VPN, который обходит блокировки</h2>
+        <p>Бесплатно, без регистрации и рекламы. Российские сайты работают напрямую.</p>
+      </div>
+      <div class="btn">Получить доступ</div>
+      <div class="note" style="justify-content:center;margin-top:10px"><svg><use href="#check"/></svg>Не нужно вводить email или телефон</div>
+      <div class="link" style="margin-top:12px">У меня есть ссылка</div>
+    </div>
+  </div></div><div class="cap">1 · Первый запуск</div></div>
+
+  <!-- 2. Отключено -->
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="status"><span>12:31</span><span>●●● 85%</span></div>
+    <div class="top"><div class="ib"><svg><use href="#menu"/></svg></div><div class="brand"><img src="/assets/gagarin-icon.png" alt="">NEXALINK</div><div class="ib"><svg><use href="#key"/></svg></div></div>
+    <div class="body">
+      <div class="center">
+        <div class="power"><svg><use href="#power"/></svg></div>
+        <div class="state"><b>Не подключено</b><span>Нажмите, чтобы включить</span></div>
+      </div>
+      <div class="server"><div class="flag">⚡</div><div class="t"><small>Сервер</small><b>Авто · самый быстрый</b></div><span class="chev">›</span></div>
+    </div>
+  </div></div><div class="cap">2 · Главный экран</div></div>
+
+  <!-- 3. Подключено -->
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="status"><span>12:32</span><span>VPN ●●● 85%</span></div>
+    <div class="top"><div class="ib"><svg><use href="#menu"/></svg></div><div class="brand"><img src="/assets/gagarin-icon.png" alt="">NEXALINK</div><div class="ib"><svg><use href="#key"/></svg></div></div>
+    <div class="body">
+      <div class="center">
+        <div class="power on"><svg><use href="#power"/></svg></div>
+        <div class="state"><b class="ok">Подключено</b><span>00:12:48</span></div>
+        <div class="pills"><span class="pill"><i></i>Реклама блокируется</span><span class="pill"><i></i>Российские сайты напрямую</span></div>
+      </div>
+      <div class="server"><div class="flag">🇫🇮</div><div class="t"><small>Сервер</small><b>Финляндия 1</b></div><span class="ping">38 мс</span><span class="chev">›</span></div>
+    </div>
+  </div></div><div class="cap">3 · Подключено</div></div>
+
+  <!-- 4. Выбор сервера -->
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="status"><span>12:33</span><span>VPN ●●● 85%</span></div>
+    <div class="top"><div class="ib"><svg><use href="#menu"/></svg></div><div class="brand"><img src="/assets/gagarin-icon.png" alt="">NEXALINK</div><div class="ib"><svg><use href="#key"/></svg></div></div>
+    <div class="body"><div class="center"><div class="power on"><svg><use href="#power"/></svg></div></div></div>
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <h3>Выбор сервера</h3>
+      <div class="opt"><div class="flag">⚡</div><div class="t"><b>Авто</b><small>Самый быстрый сейчас</small></div></div>
+      <div class="sep"></div>
+      <div class="opt sel"><div class="flag">🇫🇮</div><div class="t"><b>Финляндия 1</b><small>38 мс</small></div><div class="check"><svg><use href="#check"/></svg></div></div>
+      <div class="opt"><div class="flag">🇫🇮</div><div class="t"><b>Финляндия 2</b><small>41 мс</small></div></div>
+      <div class="opt"><div class="flag">🇩🇪</div><div class="t"><b>Германия</b><small>52 мс</small></div></div>
+      <div class="opt"><div class="flag">🇷🇺</div><div class="t"><b>Москва → Финляндия</b><small>24 мс · для мобильной сети</small></div></div>
+    </div>
+  </div></div><div class="cap">4 · Выбор сервера</div></div>
+
+  <!-- 5. Мой доступ -->
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="status"><span>12:34</span><span>VPN ●●● 85%</span></div>
+    <div class="top"><div class="ib"><svg><use href="#back"/></svg></div><div class="brand">Мой доступ</div><div class="ib"></div></div>
+    <div class="body page">
+      <h2>Ваш доступ</h2>
+      <p>Это ссылка — добавьте её в NEXALINK или Happ на другом устройстве. Не публикуйте её открыто.</p>
+      <div class="card">
+        <small style="color:var(--faint);font-size:11px;font-weight:600">ССЫЛКА ДОСТУПА</small>
+        <div class="mono">https://sub.nexalink.online/oXT-f9CpWSQyVgV0</div>
+        <div class="two"><div class="btn">Копировать</div><div class="btn line">Поделиться</div></div>
+      </div>
+      <div class="card">
+        <div class="rowline"><span>Блокировать рекламу</span><div class="switch"></div></div>
+        <div class="rowline"><span>Российские сайты напрямую</span><div class="switch"></div></div>
+      </div>
+      <div class="link" style="margin-top:auto">Друзьям — ссылку на nexalink.online</div>
+    </div>
+  </div></div><div class="cap">5 · Мой доступ</div></div>
+
+  <!-- 6. Тёмная тема -->
+  <div class="shot"><div class="phone"><div class="scr dark">
+    <div class="status"><span>22:10</span><span>VPN ●●● 64%</span></div>
+    <div class="top"><div class="ib"><svg><use href="#menu"/></svg></div><div class="brand"><img src="/assets/gagarin-icon.png" alt="">NEXALINK</div><div class="ib"><svg><use href="#key"/></svg></div></div>
+    <div class="body">
+      <div class="center">
+        <div class="power on"><svg><use href="#power"/></svg></div>
+        <div class="state"><b class="ok">Подключено</b><span>01:04:11</span></div>
+        <div class="pills"><span class="pill"><i></i>Реклама блокируется</span><span class="pill"><i></i>Российские сайты напрямую</span></div>
+      </div>
+      <div class="server"><div class="flag">🇩🇪</div><div class="t"><small>Сервер</small><b>Германия</b></div><span class="ping">52 мс</span><span class="chev">›</span></div>
+    </div>
+  </div></div><div class="cap">6 · Тёмная тема</div></div>
+</div>
+</body>
+</html>

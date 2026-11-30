@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Админ-панель — NEXALINK</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48x48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:        #fafaf8;
+  --surface:   #ffffff;
+  --border:    #eceae5;
+  --border-strong: #ddd9d2;
+  --text:      #0a1f3a;
+  --muted:     #6b6b6b;
+  --faint:     #a8a59e;
+  --accent:    #ee451b;
+  --accent-soft: #fdeae4;
+  --navy:      #0a1f3a;
+  --navy-soft: #e7ebf0;
+  --success:   #1a8a4a;
+  --success-soft: #e7f5ec;
+  --warn:      #b9760a;
+  --warn-soft: #fcf2e2;
+  --danger:    #c2362c;
+  --danger-soft: #fbece9;
+
+  --display: 'Inter Tight', sans-serif;
+  --body:    'Inter', sans-serif;
+  --mono:    'JetBrains Mono', monospace;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+.hidden{display:none!important}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--body);font-size:16px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;min-height:100vh;
+}
+
+/* ── LOADING ── */
+#loading{
+  position:fixed;inset:0;z-index:999;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+}
+.load-mark{
+  width:32px;height:32px;border-radius:9px;background:var(--accent);
+  animation:pulse-mark 1.4s ease-in-out infinite;
+}
+@keyframes pulse-mark{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ── NAV (боковая панель) ── */
+:root{ --sidebar-w: 248px; }
+nav{
+  position:fixed;top:0;left:0;bottom:0;z-index:100;width:var(--sidebar-w);
+  display:flex;flex-direction:column;
+  padding:24px 16px;gap:6px;
+  background:var(--surface);border-right:1px solid var(--border);
+  overflow-y:auto;
+}
+.logo{
+  font-family:var(--display);font-size:1.02rem;font-weight:600;
+  letter-spacing:-.01em;color:var(--text);text-decoration:none;
+  display:flex;align-items:center;gap:11px;
+  padding:0 10px;margin-bottom:20px;
+}
+.logo-mark{width:36px;height:36px;flex-shrink:0;object-fit:contain}
+.nav-title{display:block;font-size:.72rem;font-weight:500;color:var(--muted);margin-top:1px}
+.side-nav{display:flex;flex-direction:column;gap:2px;flex:1;overflow-y:auto}
+.side-nav-group-label{
+  font-size:.68rem;font-weight:700;color:var(--faint);
+  text-transform:uppercase;letter-spacing:.06em;
+  padding:16px 12px 6px;
+}
+.side-nav-group-label:first-child{padding-top:4px}
+.side-nav-link{
+  display:block;padding:9px 12px;border-radius:var(--r-sm);
+  font-size:.86rem;color:var(--muted);text-decoration:none;
+  transition:background .12s,color .12s;
+}
+.side-nav-link:hover{background:var(--bg);color:var(--text)}
+.side-nav-link.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-right{
+  display:flex;flex-direction:column;gap:10px;
+  padding-top:16px;margin-top:12px;border-top:1px solid var(--border);
+}
+.nav-email{font-size:.78rem;color:var(--muted);padding:0 4px;word-break:break-all}
+
+/* ── BUTTONS ── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px 18px;border-radius:99px;
+  font-family:var(--body);font-size:.875rem;font-weight:500;
+  cursor:pointer;text-decoration:none;border:1px solid transparent;
+  transition:all .15s;white-space:nowrap;
+}
+.btn-ghost{color:var(--text);border-color:var(--border-strong);background:transparent}
+.btn-ghost:hover{background:var(--surface);border-color:var(--text)}
+.btn-primary{background:var(--text);color:var(--bg)}
+.btn-primary:hover{background:var(--accent)}
+.btn-danger{color:var(--danger);border-color:var(--danger-soft)}
+.btn-danger:hover{background:var(--danger-soft)}
+.btn-success{color:var(--success);border-color:var(--success-soft)}
+.btn-success:hover{background:var(--success-soft)}
+.btn-sm{padding:7px 13px;font-size:.78rem}
+
+/* ── LOGIN ── */
+#login-screen{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+}
+.login-box{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+  width:100%;max-width:380px;padding:36px;box-shadow:0 20px 60px rgba(0,0,0,.06);
+}
+.login-title{font-family:var(--display);font-size:1.3rem;font-weight:600;margin-bottom:6px;letter-spacing:-.01em;text-align:center}
+.login-sub{font-size:.85rem;color:var(--muted);text-align:center;margin-bottom:28px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:8px}
+.form-group input{
+  width:100%;background:var(--bg);border:1px solid var(--border-strong);
+  color:var(--text);font-size:.9rem;padding:11px 14px;
+  border-radius:var(--r-sm);outline:none;transition:border-color .15s;font-family:var(--body);
+}
+.form-group input:focus{border-color:var(--accent)}
+.form-error{color:var(--danger);font-size:.8rem;margin-top:10px;text-align:center;display:none}
+
+/* ── LAYOUT ── */
+.container{max-width:1240px;margin:0 auto;padding:32px 24px 80px;margin-left:calc(var(--sidebar-w) + 24px)}
+@media(max-width:900px){
+  nav{position:static;width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;padding:14px 20px;border-right:none;border-bottom:1px solid var(--border)}
+  .logo{margin-bottom:0}
+  .side-nav{display:none}
+  .nav-right{flex-direction:row;align-items:center;border-top:none;padding-top:0;margin-top:0;margin-left:auto}
+  .container{margin-left:auto}
+}
+.cards-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;align-items:start}
+.card-full{grid-column:1 / -1}
+
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:24px;
+  box-shadow:0 1px 2px rgba(10,31,58,.03);
+  transition:box-shadow .15s,border-color .15s;
+}
+.card:hover{box-shadow:0 6px 20px -8px rgba(10,31,58,.1);border-color:var(--border-strong)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap}
+.card-title{font-family:var(--display);font-size:1.05rem;font-weight:600;letter-spacing:-.01em}
+.card-sub{font-size:.85rem;color:var(--muted);margin-top:4px}
+
+details.card{padding:0;overflow:hidden}
+details.card summary{
+  list-style:none;cursor:pointer;padding:24px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{
+  content:'';width:10px;height:10px;flex-shrink:0;margin-left:16px;
+  border-right:2px solid var(--faint);border-bottom:2px solid var(--faint);
+  transform:rotate(45deg);transition:transform .2s;
+}
+details.card[open] summary::after{transform:rotate(-135deg)}
+details.card .details-body{padding:0 24px 24px}
+details.card[open] summary{padding-bottom:4px}
+
+/* ── OVERVIEW STAT BOXES ── */
+.stats-overview{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;
+}
+.stat-box{
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);
+  padding:18px 20px;transition:border-color .15s;
+}
+.stat-box:hover{border-color:var(--border-strong)}
+.stat-box-label{font-size:.78rem;color:var(--muted);margin-bottom:8px}
+.stat-box-value{font-family:var(--display);font-size:1.75rem;font-weight:700;letter-spacing:-.02em}
+.stat-box-value.accent{color:var(--accent)}
+.stat-box-value.success{color:var(--success)}
+.stat-box-sub{font-size:.74rem;color:var(--faint);margin-top:4px}
+
+/* ── CHARTS ── */
+.chart-wrap{position:relative;height:260px}
+.chart-wrap.small{height:220px}
+
+/* ── ACHIEVEMENTS PROGRESS ── */
+.ach-progress-row{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--border)}
+.ach-progress-row:last-child{border-bottom:none}
+.ach-progress-icon{font-size:1.3rem;flex-shrink:0;width:32px;text-align:center}
+.ach-progress-main{flex:1;min-width:0}
+.ach-progress-title{font-size:.88rem;font-weight:500;margin-bottom:6px}
+.ach-progress-bar{height:6px;border-radius:99px;background:var(--border);overflow:hidden}
+.ach-progress-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.ach-progress-count{font-size:.82rem;color:var(--muted);flex-shrink:0;min-width:70px;text-align:right}
+
+/* ── TABLES ── */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th{
+  text-align:left;font-size:.74rem;font-weight:600;color:var(--faint);
+  text-transform:uppercase;letter-spacing:.04em;
+  padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap;
+}
+td{padding:12px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.num{font-family:var(--mono);font-size:.84rem}
+td.muted{color:var(--muted);font-size:.8rem}
+.table-empty{padding:24px;text-align:center;color:var(--faint);font-size:.88rem}
+
+/* ── BADGES ── */
+.pill{
+  display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;
+  font-size:.74rem;font-weight:600;white-space:nowrap;
+}
+.pill-success{background:var(--success-soft);color:var(--success)}
+.pill-warn{background:var(--warn-soft);color:var(--warn)}
+.pill-danger{background:var(--danger-soft);color:var(--danger)}
+.pill-muted{background:var(--border);color:var(--muted)}
+
+.stars-static{color:var(--accent);font-size:.95rem;letter-spacing:1px}
+
+/* ── PROMO FORM ── */
+.promo-form{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.promo-form input{
+  background:var(--bg);border:1px solid var(--border-strong);color:var(--text);
+  font-size:.86rem;padding:10px 14px;border-radius:var(--r-sm);outline:none;font-family:var(--body);
+}
+.promo-form input:focus{border-color:var(--accent)}
+.promo-form input#promo-code{width:140px;font-family:var(--mono);text-transform:uppercase}
+.promo-form input#promo-discount{width:90px}
+.promo-form input#promo-uses{width:90px}
+.promo-form input#promo-expires{width:150px}
+
+.review-text-cell{max-width:320px;font-size:.85rem;line-height:1.5}
+
+@media(max-width:760px){
+  .cards-grid{grid-template-columns:1fr}
+  .chart-wrap{height:220px}
+}
+@media(max-width:640px){
+  nav{padding:18px 24px}
+  .container{padding:24px 16px 60px}
+  .nav-email{display:none}
+}
+/* ── FUNNEL (v2) ── */
+.funnel{display:flex;flex-direction:column;align-items:stretch;margin-top:4px}
+.funnel-row{display:flex;justify-content:center}
+.funnel-seg{
+  position:relative;width:100%;min-width:120px;height:56px;
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:0 22px;transition:width .7s cubic-bezier(.16,1,.3,1),background .3s;
+  background:linear-gradient(90deg,var(--navy) 0%,#1e3a5f 100%);
+  box-shadow:0 6px 16px -8px rgba(10,31,58,.35);
+}
+.funnel-seg.is-success{background:linear-gradient(90deg,var(--success) 0%,#25b46a 100%);box-shadow:0 6px 16px -8px rgba(26,138,74,.4)}
+.funnel-seg-label{font-size:.84rem;font-weight:500;color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.funnel-seg-val{font-family:var(--display);font-size:1.15rem;font-weight:700;color:#fff;letter-spacing:-.01em;white-space:nowrap;flex-shrink:0}
+.funnel-gap{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:9px 0;font-size:.76rem;color:var(--faint);
+}
+.funnel-gap-line{flex:0 0 auto;width:1px;height:14px;background:var(--border-strong)}
+.funnel-gap-pct{
+  font-family:var(--mono);font-weight:600;font-size:.74rem;
+  padding:2px 9px;border-radius:99px;background:var(--danger-soft);color:var(--danger);
+}
+.funnel-gap-pct.is-good{background:var(--success-soft);color:var(--success)}
+.funnel-conv{
+  margin-top:22px;padding-top:18px;border-top:1px solid var(--border);
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;
+}
+.funnel-conv-item{text-align:center}
+.funnel-conv-val{font-family:var(--display);font-size:1.4rem;font-weight:700;letter-spacing:-.02em;color:var(--text)}
+.funnel-conv-label{font-size:.76rem;color:var(--muted);margin-top:2px}
+@media(max-width:560px){
+  .funnel-seg{padding:0 14px;height:48px}
+  .funnel-seg-label{font-size:.76rem}
+  .funnel-seg-val{font-size:1rem}
+}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="load-mark"></div>
+</div>
+
+<!-- LOGIN -->
+<div id="login-screen" class="hidden">
+  <div class="login-box">
+    <div class="login-title">Админ-панель</div>
+    <div class="login-sub">NEXALINK · вход для администраторов</div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="you@example.com" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>Пароль</label>
+      <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="adminLogin()">Войти</button>
+    <div class="form-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- NAV (боковая панель) -->
+<nav class="hidden" id="nav">
+  <a class="logo" href="/">
+    <img src="/assets/gagarin-icon.png" alt="NEXALINK" class="logo-mark">
+    <span>NEXALINK<span class="nav-title">Админ-панель</span></span>
+  </a>
+  <div class="side-nav">
+    <div class="side-nav-group-label">Обзор</div>
+    <a href="#sec-overview" class="side-nav-link">📊 Обзор</a>
+    <a href="#sec-funnel" class="side-nav-link">🎯 Воронка конверсии</a>
+
+    <div class="side-nav-group-label">Пользователи</div>
+    <a href="#sec-users" class="side-nav-link">👤 Пользователи</a>
+    <a href="#sec-payments" class="side-nav-link">💳 Платежи</a>
+    <a href="#sec-promo" class="side-nav-link">🏷️ Промокоды</a>
+
+    <div class="side-nav-group-label">Контент</div>
+    <a href="#blog-section" class="side-nav-link">📝 Блог</a>
+    <a href="#sec-announcements" class="side-nav-link">📢 Объявления</a>
+    <a href="#sec-reviews" class="side-nav-link">💬 Отзывы</a>
+    <a href="#sec-achievements" class="side-nav-link">🏆 Достижения</a>
+
+    <div class="side-nav-group-label">Поддержка</div>
+    <a href="#sec-tickets" class="side-nav-link">🎫 Тикеты</a>
+    <a href="#sec-refunds" class="side-nav-link">💸 Возвраты</a>
+    <a href="#sec-newsletter" class="side-nav-link">📨 Рассылка</a>
+
+    <div class="side-nav-group-label">Инфраструктура</div>
+    <a href="#sec-nodes" class="side-nav-link">🖥️ Ноды</a>
+  </div>
+  <div class="nav-right">
+    <div class="nav-email" id="nav-email"></div>
+    <button class="btn btn-ghost btn-sm" style="width:100%" onclick="logout()">Выйти</button>
+  </div>
+</nav>
+
+<!-- APP -->
+<div class="container hidden" id="app">
+<div class="cards-grid">
+
+  <!-- Overview -->
+  <div class="card card-full" id="sec-overview">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Обзор</div>
+        <div class="card-sub" id="overview-sub">—</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="loadAll()">↻ Обновить</button>
+    </div>
+    <div class="stats-overview" id="stats-overview"></div>
+  </div>
+
+  <!-- Revenue chart -->
+  <div class="card card-full">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Выручка по дням</div>
+        <div class="card-sub">последние 30 дней</div>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="revenue-chart"></canvas></div>
+  </div>
+
+  <!-- Signups chart -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Регистрации</div>
+        <div class="card-sub">последние 30 дней</div>
+      </div>
+    </div>
+    <div class="chart-wrap small"><canvas id="signups-chart"></canvas></div>
+  </div>
+
+  <!-- Plan distribution -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Продажи по тарифам</div>
+        <div class="card-sub">за всё время</div>
+      </div>
+    </div>
+    <div class="chart-wrap small"><canvas id="plans-chart"></canvas></div>
+  </div>
+
+  <!-- Analytics funnel -->
+  <div class="card card-full" id="sec-funnel">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Воронка конверсии</div>
+        <div class="card-sub">за последние 30 дней — от визита до оплаты</div>
+      </div>
+    </div>
+    <div class="funnel" id="funnel">
+      <div class="funnel-row"><div class="funnel-seg" id="fn-visits-bar" style="width:100%">
+        <span class="funnel-seg-label">Визиты</span><span class="funnel-seg-val" id="fn-visits">—</span>
+      </div></div>
+      <div class="funnel-gap"><span class="funnel-gap-line"></span><span class="funnel-gap-pct" id="fn-gap-1">—</span><span class="funnel-gap-line"></span></div>
+
+      <div class="funnel-row"><div class="funnel-seg" id="fn-uniq-bar">
+        <span class="funnel-seg-label">Уникальные посетители</span><span class="funnel-seg-val" id="fn-uniq">—</span>
+      </div></div>
+      <div class="funnel-gap"><span class="funnel-gap-line"></span><span class="funnel-gap-pct" id="fn-gap-2">—</span><span class="funnel-gap-line"></span></div>
+
+      <div class="funnel-row"><div class="funnel-seg" id="fn-plans-bar">
+        <span class="funnel-seg-label">Смотрели тарифы</span><span class="funnel-seg-val" id="fn-plans">—</span>
+      </div></div>
+      <div class="funnel-gap"><span class="funnel-gap-line"></span><span class="funnel-gap-pct" id="fn-gap-3">—</span><span class="funnel-gap-line"></span></div>
+
+      <div class="funnel-row"><div class="funnel-seg" id="fn-regopen-bar">
+        <span class="funnel-seg-label">Открыли регистрацию</span><span class="funnel-seg-val" id="fn-regopen">—</span>
+      </div></div>
+      <div class="funnel-gap"><span class="funnel-gap-line"></span><span class="funnel-gap-pct" id="fn-gap-4">—</span><span class="funnel-gap-line"></span></div>
+
+      <div class="funnel-row"><div class="funnel-seg" id="fn-register-bar">
+        <span class="funnel-seg-label">Зарегистрировались</span><span class="funnel-seg-val" id="fn-register">—</span>
+      </div></div>
+      <div class="funnel-gap"><span class="funnel-gap-line"></span><span class="funnel-gap-pct" id="fn-gap-5">—</span><span class="funnel-gap-line"></span></div>
+
+      <div class="funnel-row"><div class="funnel-seg" id="fn-trial-bar">
+        <span class="funnel-seg-label">Активировали триал</span><span class="funnel-seg-val" id="fn-trial">—</span>
+      </div></div>
+      <div class="funnel-gap"><span class="funnel-gap-line"></span><span class="funnel-gap-pct" id="fn-gap-6">—</span><span class="funnel-gap-line"></span></div>
+
+      <div class="funnel-row"><div class="funnel-seg is-success" id="fn-paid-bar">
+        <span class="funnel-seg-label">Оплатили</span><span class="funnel-seg-val" id="fn-paid">—</span>
+      </div></div>
+    </div>
+    <div class="funnel-conv" id="funnel-conv"></div>
+
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+      <div class="card-sub" style="margin-bottom:10px">Визиты по источнику (метка <code>?ref=</code> в ссылке, например для рекламы)</div>
+      <div class="funnel-conv" id="funnel-by-ref"></div>
+    </div>
+  </div>
+
+  <!-- Achievements -->
+  <details class="card card-full" id="sec-achievements">
+    <summary>
+      <div>
+        <div class="card-title">🏆 Достижения пользователей</div>
+        <div class="card-sub" id="ach-sub">—</div>
+      </div>
+    </summary>
+    <div class="details-body" id="ach-progress-list"></div>
+  </details>
+
+  <!-- Reviews moderation -->
+  <details class="card card-full" id="sec-reviews" open>
+    <summary>
+      <div>
+        <div class="card-title">💬 Отзывы</div>
+        <div class="card-sub" id="reviews-sub">—</div>
+      </div>
+    </summary>
+    <div class="details-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Статус</th><th>Имя</th><th>Оценка</th><th>Текст</th>
+              <th>Тариф</th><th>Email</th><th>Дата</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="reviews-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-empty hidden" id="reviews-empty">Отзывов пока нет</div>
+    </div>
+  </details>
+
+  <!-- Blog -->
+  <details class="card card-full" id="blog-section">
+    <summary>
+      <div>
+        <div class="card-title">📝 Блог</div>
+        <div class="card-sub" id="blog-admin-sub">Статьи и публикации</div>
+      </div>
+    </summary>
+    <div class="details-body">
+
+      <!-- Список статей -->
+      <div id="blog-list" style="margin-bottom:24px"></div>
+
+      <!-- Форма создания/редактирования -->
+      <div style="border-top:1px solid var(--border);padding-top:20px">
+        <div style="font-weight:600;font-size:.95rem;margin-bottom:16px" id="blog-form-title">+ Новая статья</div>
+
+        <div style="display:grid;gap:12px;margin-bottom:12px">
+          <input type="text" id="blog-title" placeholder="Заголовок статьи*"
+            style="padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--body);font-size:.9rem;background:var(--surface);color:var(--text)">
+          <input type="text" id="blog-excerpt" placeholder="Короткое описание (для превью)*"
+            style="padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--body);font-size:.9rem;background:var(--surface);color:var(--text)">
+          <div style="display:flex;gap:10px">
+            <input type="text" id="blog-tags" placeholder="Теги через запятую: VPN, Настройка, iOS" style="flex:1;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--body);font-size:.9rem;background:var(--surface);color:var(--text)">
+            <input type="text" id="blog-cover" placeholder="URL обложки (необязательно)" style="flex:1;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--body);font-size:.9rem;background:var(--surface);color:var(--text)">
+          </div>
+        </div>
+
+        <!-- Редактор -->
+        <div style="border:1.5px solid var(--border);border-radius:var(--r-md);overflow:hidden;margin-bottom:12px">
+          <div style="display:flex;gap:2px;padding:8px;background:var(--bg);border-bottom:1px solid var(--border);flex-wrap:wrap">
+            <button onclick="blogCmd('bold')" style="width:32px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-weight:700">B</button>
+            <button onclick="blogCmd('italic')" style="width:32px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-style:italic">I</button>
+            <button onclick="blogCmd('underline')" style="width:32px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;text-decoration:underline">U</button>
+            <div style="width:1px;background:var(--border);margin:2px 4px"></div>
+            <button onclick="blogH2()" style="padding:0 10px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-weight:600;font-size:.82rem">H2</button>
+            <button onclick="blogH3()" style="padding:0 10px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-weight:600;font-size:.82rem">H3</button>
+            <div style="width:1px;background:var(--border);margin:2px 4px"></div>
+            <button onclick="blogCmd('insertUnorderedList')" style="width:32px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer">≡</button>
+            <button onclick="blogCmd('insertOrderedList')" style="width:32px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer">1.</button>
+            <button onclick="blogLink()" style="padding:0 10px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-size:.82rem">🔗</button>
+            <button onclick="blogQuote()" style="padding:0 10px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-size:.82rem">❝</button>
+            <button onclick="blogCode()" style="padding:0 10px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-size:.82rem">&lt;/&gt;</button>
+          </div>
+          <div id="blog-editor" contenteditable="true"
+            style="min-height:300px;padding:16px;font-family:var(--body);font-size:.9rem;line-height:1.8;color:var(--text);background:var(--surface);outline:none">
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="saveBlogPost()" id="blog-save-btn">💾 Сохранить черновик</button>
+          <button class="btn btn-ghost" onclick="saveBlogPost(true)">🌐 Опубликовать</button>
+          <button class="btn btn-ghost" onclick="resetBlogForm()">✕ Сбросить</button>
+          <span id="blog-status" style="font-size:.85rem;color:var(--muted)"></span>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- Newsletter -->
+  <details class="card card-full" id="sec-newsletter">
+    <summary>
+      <div>
+        <div class="card-title">📨 Рассылка</div>
+        <div class="card-sub" id="newsletter-sub">Email рассылка по пользователям</div>
+      </div>
+    </summary>
+    <div class="details-body">
+
+      <!-- Аудитория -->
+      <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1.5px solid var(--border);border-radius:var(--r-md);font-size:.9rem;transition:all .15s" id="aud-all-label">
+          <input type="radio" name="newsletter-audience" value="all" id="aud-all" checked onchange="updateNewsletterCount()">
+          👥 Все пользователи (<span id="count-all">...</span>)
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1.5px solid var(--border);border-radius:var(--r-md);font-size:.9rem;transition:all .15s" id="aud-active-label">
+          <input type="radio" name="newsletter-audience" value="active" id="aud-active" onchange="updateNewsletterCount()">
+          ✅ Только активные подписчики (<span id="count-active">...</span>)
+        </label>
+      </div>
+
+      <!-- Тема -->
+      <input type="text" id="nl-subject" placeholder="Тема письма" style="width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--body);font-size:.9rem;margin-bottom:12px;background:var(--surface);color:var(--text);box-sizing:border-box">
+
+      <!-- WYSIWYG панель инструментов -->
+      <div style="border:1.5px solid var(--border);border-radius:var(--r-md);overflow:hidden">
+        <div style="display:flex;gap:2px;padding:8px;background:var(--bg);border-bottom:1px solid var(--border);flex-wrap:wrap">
+          <button onclick="nlCmd('bold')" title="Жирный" style="width:32px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-weight:700;font-size:.9rem">B</button>
+          <button onclick="nlCmd('italic')" title="Курсив" style="width:32px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-style:italic;font-size:.9rem">I</button>
+          <button onclick="nlCmd('underline')" title="Подчёркнутый" style="width:32px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;text-decoration:underline;font-size:.9rem">U</button>
+          <div style="width:1px;background:var(--border);margin:2px 4px"></div>
+          <button onclick="nlCmd('insertUnorderedList')" title="Список" style="width:32px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-size:.85rem">≡</button>
+          <button onclick="nlCmd('insertOrderedList')" title="Нумерованный список" style="width:32px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-size:.85rem">1.</button>
+          <div style="width:1px;background:var(--border);margin:2px 4px"></div>
+          <button onclick="nlHeading()" title="Заголовок" style="padding:0 10px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-size:.82rem;font-weight:600">H1</button>
+          <button onclick="nlLink()" title="Ссылка" style="padding:0 10px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-size:.82rem">🔗</button>
+          <button onclick="nlBtn()" title="Кнопка" style="padding:0 10px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-size:.82rem">[ Кнопка ]</button>
+          <div style="width:1px;background:var(--border);margin:2px 4px"></div>
+          <button onclick="toggleNlPreview()" id="nl-preview-btn" style="padding:0 12px;height:32px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-size:.82rem">👁 Превью</button>
+        </div>
+
+        <!-- Редактор -->
+        <div id="nl-editor" contenteditable="true"
+          style="min-height:200px;padding:16px;font-family:var(--body);font-size:.9rem;line-height:1.7;color:var(--text);background:var(--surface);outline:none"
+          placeholder="Напишите текст рассылки..."
+        ></div>
+
+        <!-- Превью письма -->
+        <div id="nl-preview" style="display:none;border-top:1px solid var(--border)">
+          <div style="padding:8px 16px;background:var(--bg);font-size:.78rem;color:var(--muted)">Превью письма (как увидят пользователи):</div>
+          <iframe id="nl-preview-frame" style="width:100%;height:400px;border:none;background:#f5f5f0"></iframe>
+        </div>
+      </div>
+
+      <div style="margin-top:6px;font-size:.78rem;color:var(--muted)">
+        Письмо будет оформлено в фирменном стиле NEXALINK автоматически.
+      </div>
+
+      <!-- Кнопки -->
+      <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-primary" onclick="sendNewsletter()" id="nl-send-btn">
+          📨 Отправить рассылку
+        </button>
+        <button class="btn btn-ghost" onclick="toggleNlPreview()">👁 Превью</button>
+        <span id="nl-status" style="font-size:.85rem;color:var(--muted)"></span>
+      </div>
+
+    </div>
+  </details>
+
+  <!-- Nodes load -->
+  <div class="card card-full" id="sec-nodes">
+    <div class="card-header">
+      <div>
+        <div class="card-title">🖥️ Ноды — нагрузка</div>
+        <div class="card-sub" id="nodes-sub">—</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="loadNodes()">↻ Обновить</button>
+    </div>
+    <div class="table-wrap">
+      <table style="width:100%;border-collapse:collapse;font-size:.88rem">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border);text-align:left">
+            <th style="padding:8px 12px">Нода</th>
+            <th style="padding:8px 12px">Статус</th>
+            <th style="padding:8px 12px">Онлайн</th>
+            <th style="padding:8px 12px">CPU (load avg)</th>
+            <th style="padding:8px 12px">RAM</th>
+            <th style="padding:8px 12px">Сеть ↓/↑</th>
+            <th style="padding:8px 12px">Xray uptime</th>
+          </tr>
+        </thead>
+        <tbody id="nodes-tbody">
+          <tr><td colspan="7" style="padding:16px 12px;color:var(--muted)">Загрузка…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:10px;font-size:.78rem;color:var(--muted)">
+      Обновляется само каждые 30 сек, пока открыта эта вкладка. Данные — прямиком из RemnaWave (system.stats по каждой ноде).
+    </div>
+  </div>
+
+  <!-- Refunds -->
+  <details class="card card-full" id="sec-refunds">
+    <summary>
+      <div>
+        <div class="card-title">💸 Запросы на возврат</div>
+        <div class="card-sub" id="refunds-sub">Загрузка...</div>
+      </div>
+    </summary>
+    <div class="details-body">
+      <div id="refunds-list"></div>
+    </div>
+  </details>
+
+  <!-- Support tickets -->
+  <details class="card card-full" id="sec-tickets" open>
+    <summary>
+      <div>
+        <div class="card-title">🎫 Тикеты поддержки</div>
+        <div class="card-sub" id="tickets-sub">Загрузка...</div>
+      </div>
+    </summary>
+    <div class="details-body">
+      <div id="tickets-admin-list"></div>
+      <div style="margin-top:16px">
+        <a class="btn btn-ghost btn-sm" href="/admin/tickets">Открыть все тикеты и ответить →</a>
+      </div>
+    </div>
+  </details>
+
+  <!-- Announcements -->
+  <details class="card card-full" id="sec-announcements">
+    <summary>
+      <div>
+        <div class="card-title">📢 Объявления</div>
+        <div class="card-sub">Баннер в кабинете + пуш в приложении, почта — по желанию</div>
+      </div>
+    </summary>
+    <div class="details-body">
+      <div class="promo-form" style="flex-wrap:wrap;gap:10px;margin-bottom:16px">
+        <input type="text" id="ann-title-inp" placeholder="Заголовок объявления" style="flex:1;min-width:200px">
+        <select id="ann-type-inp" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);background:var(--surface);font-family:var(--body)">
+          <option value="info">📢 Информация</option>
+          <option value="success">✅ Успех</option>
+          <option value="warning">⚠️ Предупреждение</option>
+          <option value="promo">🎁 Акция</option>
+        </select>
+        <button class="btn btn-primary" onclick="createAnnouncement()">+ Создать</button>
+      </div>
+      <textarea id="ann-body-inp" placeholder="Текст объявления..." rows="3"
+        style="width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--body);font-size:.9rem;resize:vertical;margin-bottom:12px;background:var(--surface);color:var(--text)"></textarea>
+      <label style="display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--text-secondary);margin-bottom:16px;cursor:pointer">
+        <input type="checkbox" id="ann-email-inp" style="width:auto">
+        Также разослать всем по почте (не для рядовых объявлений — только для важного, чтобы не флудить)
+      </label>
+      <div id="ann-list"></div>
+    </div>
+  </details>
+
+  <!-- Promo codes -->
+  <details class="card card-full" id="sec-promo">
+    <summary>
+      <div>
+        <div class="card-title">🏷️ Промокоды</div>
+        <div class="card-sub" id="promo-sub">—</div>
+      </div>
+    </summary>
+    <div class="details-body">
+      <div class="promo-form">
+        <input type="text" id="promo-code" placeholder="КОД">
+        <input type="number" id="promo-discount" placeholder="Скидка %" min="1" max="100">
+        <input type="number" id="promo-uses" placeholder="Кол-во использований">
+        <input type="date" id="promo-expires" placeholder="Истекает">
+        <button class="btn btn-primary btn-sm" onclick="createPromo()">Создать</button>
+      </div>
+      <div id="promo-error" class="form-error" style="margin-bottom:12px"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Код</th><th>Скидка</th><th>Осталось</th><th>Истекает</th><th>Создан</th><th></th></tr>
+          </thead>
+          <tbody id="promo-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-empty hidden" id="promo-empty">Промокодов нет</div>
+    </div>
+  </details>
+
+  <!-- Recent users -->
+  <details class="card card-full" id="sec-users">
+    <summary>
+      <div>
+        <div class="card-title">👤 Пользователи</div>
+        <div class="card-sub" id="users-sub">последние 50</div>
+      </div>
+    </summary>
+    <div class="details-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Ник</th><th>Email</th><th>Регистрация</th><th>Тариф</th><th>Подписка до</th><th>Статус</th><th>Бонус. дни</th><th>Оплачено</th><th>Действия</th></tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
+  <!-- User management modal -->
+  <div id="user-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;padding:20px" onclick="closeUserModal(event)">
+    <div style="background:var(--surface);border-radius:var(--r-lg);padding:28px;max-width:480px;width:100%;position:relative;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px -10px rgba(0,0,0,.3)">
+      <button onclick="closeUserModal()" style="position:absolute;top:16px;right:16px;background:none;border:none;cursor:pointer;color:var(--muted);font-size:1.1rem">✕</button>
+      <div style="font-family:var(--display);font-size:1.1rem;font-weight:700;margin-bottom:4px">Управление пользователем</div>
+      <div id="user-modal-email" style="color:var(--muted);font-size:.88rem;margin-bottom:20px"></div>
+
+      <!-- Инфо -->
+      <div id="user-modal-info" style="background:var(--bg);border-radius:var(--r-md);padding:14px 16px;margin-bottom:20px;font-size:.87rem;line-height:1.8"></div>
+
+      <!-- Добавить дни к подписке -->
+      <div style="margin-bottom:16px">
+        <div style="font-weight:600;margin-bottom:8px;font-size:.9rem">📅 Дни подписки</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="number" id="user-add-days-inp" placeholder="Кол-во дней" style="flex:1;min-width:120px;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--body);background:var(--surface);color:var(--text)">
+          <button class="btn btn-primary" onclick="userAddDays()" style="white-space:nowrap">+ Добавить к подписке</button>
+        </div>
+        <div style="font-size:.77rem;color:var(--muted);margin-top:4px">Отрицательное число — уменьшить. Синхронизируется с RemnaWave.</div>
+      </div>
+
+      <!-- Бонусные дни -->
+      <div style="margin-bottom:16px">
+        <div style="font-weight:600;margin-bottom:8px;font-size:.9rem">🎁 Бонусные дни (применятся при оплате)</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="number" id="user-bonus-days-inp" placeholder="Кол-во дней" style="flex:1;min-width:120px;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--body);background:var(--surface);color:var(--text)">
+          <button class="btn btn-ghost" onclick="userAddBonusDays()" style="white-space:nowrap">+ Добавить бонус</button>
+        </div>
+      </div>
+
+      <!-- Сброс триала -->
+      <div style="margin-bottom:20px">
+        <div style="font-weight:600;margin-bottom:8px;font-size:.9rem">🔄 Пробный период</div>
+        <button class="btn btn-ghost" onclick="userResetTrial()" style="font-size:.85rem">Сбросить триал (разрешить снова)</button>
+      </div>
+
+      <!-- Удаление -->
+      <div style="border-top:1px solid var(--border);padding-top:16px">
+        <button class="btn btn-ghost" onclick="userDelete()" style="color:#dc2626;border-color:#fca5a5;font-size:.85rem">🗑 Удалить пользователя</button>
+        <div style="font-size:.75rem;color:var(--muted);margin-top:6px">Удалит все данные и отключит в RemnaWave. Необратимо.</div>
+      </div>
+
+      <div id="user-modal-status" style="margin-top:14px;font-size:.85rem;color:var(--muted)"></div>
+    </div>
+  </div>
+
+  <!-- Recent payments -->
+  <details class="card card-full" id="sec-payments">
+    <summary>
+      <div>
+        <div class="card-title">💳 Платежи</div>
+        <div class="card-sub" id="payments-sub">последние 50</div>
+      </div>
+    </summary>
+    <div class="details-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Email</th><th>Тариф</th><th>Сумма</th><th>Статус</th><th>Промокод</th><th>Создан</th><th>Оплачен</th></tr>
+          </thead>
+          <tbody id="payments-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
+</div>
+</div>
+
+<script>
+const API = '/api';
+let token = localStorage.getItem('nx_token');
+let charts = {};
+
+const PLAN_NAMES = { trial:'Тестовый', '1m':'Старт', '3m':'Оптимальный', '6m':'Максимум', '1y':'Годовой' };
+
+function showLogin(message) {
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('nav').classList.add('hidden');
+  document.getElementById('app').classList.add('hidden');
+  if (message) {
+    const err = document.getElementById('login-error');
+    err.textContent = message;
+    err.style.display = 'block';
+  }
+}
+
+async function adminLogin() {
+  const email    = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const err = document.getElementById('login-error');
+  err.style.display = 'none';
+
+  if (!email || !password) {
+    err.textContent = 'Заполните email и пароль';
+    err.style.display = 'block';
+    return;
+  }
+
+  try {
+    const res  = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      err.textContent = data.detail || 'Неверный email или пароль';
+      err.style.display = 'block';
+      return;
+    }
+    token = data.token;
+    localStorage.setItem('nx_token', token);
+    document.getElementById('nav-email').textContent = data.email;
+    init();
+  } catch(e) {
+    err.textContent = 'Ошибка сети';
+    err.style.display = 'block';
+  }
+}
+
+function logout() {
+  localStorage.removeItem('nx_token');
+  token = null;
+  showLogin();
+}
+
+async function authedFetch(path, opts = {}) {
+  const res = await fetch(`${API}${path}`, {
+    ...opts,
+    headers: {
+      ...(opts.headers || {}),
+      'Authorization': `Bearer ${token}`,
+    },
+  });
+  if (res.status === 401) { logout(); throw new Error('unauthorized'); }
+  if (res.status === 403) { showLogin('Этот аккаунт не имеет доступа к админ-панели'); localStorage.removeItem('nx_token'); throw new Error('forbidden'); }
+  return res;
+}
+
+function fmtMoney(n) {
+  return Math.round(n).toLocaleString('ru-RU') + ' ₽';
+}
+function fmtNum(n) {
+  return Math.round(n || 0).toLocaleString('ru-RU');
+}
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = new Date(s.replace(' ', 'T'));
+  if (isNaN(d)) return s;
+  return d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+}
+function fmtDateShort(s) {
+  const d = new Date(s);
+  return d.toLocaleDateString('ru-RU', {day:'2-digit', month:'2-digit'});
+}
+function fmtBytesPerSec(n) {
+  if (n == null) return '—';
+  if (n > 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' МБ/с';
+  if (n > 1024) return (n / 1024).toFixed(0) + ' КБ/с';
+  return Math.round(n) + ' Б/с';
+}
+function fmtUptime(sec) {
+  if (sec == null) return '—';
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  if (d > 0) return `${d} дн ${h} ч`;
+  const m = Math.floor((sec % 3600) / 60);
+  if (h > 0) return `${h} ч ${m} мин`;
+  return `${m} мин`;
+}
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[<>&"']/g, c => ({
+    '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;'
+  }[c]));
+}
+
+// ── Overview + charts ───────────────────────────────────────────────────────
+async function loadStats() {
+  const res  = await authedFetch('/admin/stats');
+  const data = await res.json();
+  const o = data.overview;
+
+  document.getElementById('overview-sub').textContent =
+    `Обновлено: ${new Date().toLocaleTimeString('ru-RU')}`;
+
+  const boxes = [
+    { label: 'Выручка всего',      value: fmtMoney(o.total_revenue), cls: 'accent' },
+    { label: 'Выручка сегодня',    value: fmtMoney(o.today_revenue) },
+    { label: 'Выручка за месяц',   value: fmtMoney(o.month_revenue) },
+    { label: 'Активные подписки',  value: o.active_subs, cls: 'success' },
+    { label: 'Пользователей всего',value: o.total_users },
+    { label: 'Регистраций сегодня',value: o.today_signups },
+    { label: 'Регистраций за месяц', value: o.month_signups },
+    { label: 'Активировали триал', value: o.trial_count },
+    { label: 'Рефералов оплатило', value: o.total_referrals },
+    { label: 'Подарков продано',   value: o.gifts_sold },
+    { label: 'Отзывов на проверке',value: o.pending_reviews, cls: o.pending_reviews > 0 ? 'accent' : '' },
+    { label: 'Отзывов опубликовано', value: o.approved_reviews },
+    { label: 'Средний рейтинг',    value: o.avg_rating ? `${o.avg_rating} ★` : '—' },
+  ];
+
+  document.getElementById('stats-overview').innerHTML = boxes.map(b => `
+    <div class="stat-box">
+      <div class="stat-box-label">${b.label}</div>
+      <div class="stat-box-value ${b.cls || ''}">${b.value}</div>
+    </div>
+  `).join('');
+
+  renderRevenueChart(data.revenue_daily);
+  renderSignupsChart(data.signups_daily);
+  renderPlansChart(data.plan_distribution);
+  renderAchievements(data.achievements_distribution, o.total_users);
+}
+
+function renderRevenueChart(daily) {
+  const ctx = document.getElementById('revenue-chart');
+  const labels = daily.map(d => fmtDateShort(d.date));
+  const values = daily.map(d => d.amount);
+
+  if (charts.revenue) charts.revenue.destroy();
+  charts.revenue = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Выручка, ₽',
+        data: values,
+        borderColor: '#ee451b',
+        backgroundColor: 'rgba(238,69,27,.08)',
+        fill: true,
+        tension: .3,
+        pointRadius: 0,
+        borderWidth: 2,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { callback: v => v.toLocaleString('ru-RU') } },
+        x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } },
+      },
+    },
+  });
+}
+
+function renderSignupsChart(daily) {
+  const ctx = document.getElementById('signups-chart');
+  const labels = daily.map(d => fmtDateShort(d.date));
+  const values = daily.map(d => d.count);
+
+  if (charts.signups) charts.signups.destroy();
+  charts.signups = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Регистрации', data: values, backgroundColor: '#0a1f3a', borderRadius: 3 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 } },
+        x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+      },
+    },
+  });
+}
+
+const PLAN_COLORS = ['#ee451b', '#0a1f3a', '#1a8a4a', '#b9760a', '#6b6b6b', '#a8a59e'];
+
+function renderPlansChart(dist) {
+  const ctx = document.getElementById('plans-chart');
+  if (charts.plans) charts.plans.destroy();
+
+  if (!dist.length) {
+    ctx.parentElement.innerHTML = '<div class="table-empty">Пока нет оплаченных подписок</div>';
+    return;
+  }
+
+  charts.plans = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: dist.map(p => p.name),
+      datasets: [{
+        data: dist.map(p => p.revenue),
+        backgroundColor: dist.map((_, i) => PLAN_COLORS[i % PLAN_COLORS.length]),
+        borderWidth: 0,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtMoney(ctx.raw)}` } },
+      },
+    },
+  });
+}
+
+function renderAchievements(dist, totalUsers) {
+  document.getElementById('ach-sub').textContent = `прогресс по ${totalUsers} пользователям`;
+  document.getElementById('ach-progress-list').innerHTML = dist.map(a => {
+    const pct = totalUsers > 0 ? Math.round(a.count / totalUsers * 100) : 0;
+    return `
+      <div class="ach-progress-row">
+        <div class="ach-progress-icon">${a.icon}</div>
+        <div class="ach-progress-main">
+          <div class="ach-progress-title">${escapeHtml(a.title)}</div>
+          <div class="ach-progress-bar"><div class="ach-progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="ach-progress-count">${a.count} (${pct}%)</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── Reviews moderation ───────────────────────────────────────────────────────
+async function loadReviews() {
+  const res = await authedFetch('/admin/reviews');
+  const reviews = await res.json();
+
+  const pending = reviews.filter(r => r.status === 'pending').length;
+  document.getElementById('reviews-sub').textContent =
+    `${reviews.length} всего · ${pending} на проверке`;
+
+  const tbody = document.getElementById('reviews-tbody');
+  const empty = document.getElementById('reviews-empty');
+
+  if (!reviews.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  const statusPill = {
+    pending:  '<span class="pill pill-warn">на проверке</span>',
+    approved: '<span class="pill pill-success">опубликован</span>',
+    rejected: '<span class="pill pill-danger">отклонён</span>',
+  };
+
+  tbody.innerHTML = reviews.map(r => `
+    <tr>
+      <td>${statusPill[r.status] || r.status}</td>
+      <td>${escapeHtml(r.display_name)}</td>
+      <td class="stars-static">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</td>
+      <td class="review-text-cell">${escapeHtml(r.text)}</td>
+      <td class="muted">${PLAN_NAMES[r.plan_id] || r.plan_id || '—'}</td>
+      <td class="muted">${escapeHtml(r.email)}</td>
+      <td class="muted">${fmtDate(r.created_at)}</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${r.status !== 'approved' ? `<button class="btn btn-success btn-sm" onclick="moderateReview(${r.id},'approve')">Опубликовать</button>` : ''}
+          ${r.status !== 'rejected' ? `<button class="btn btn-ghost btn-sm" onclick="moderateReview(${r.id},'reject')">Отклонить</button>` : ''}
+          <button class="btn btn-danger btn-sm" onclick="deleteReview(${r.id})">Удалить</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function moderateReview(id, action) {
+  await authedFetch(`/admin/reviews/${id}/${action}`, { method: 'POST' });
+  loadReviews();
+  loadStats();
+}
+
+async function deleteReview(id) {
+  if (!confirm('Удалить отзыв безвозвратно?')) return;
+  await authedFetch(`/admin/reviews/${id}`, { method: 'DELETE' });
+  loadReviews();
+  loadStats();
+}
+
+// ── Promo codes ──────────────────────────────────────────────────────────────
+async function loadPromos() {
+  const res = await authedFetch('/admin/promo');
+  const promos = await res.json();
+
+  document.getElementById('promo-sub').textContent = `${promos.length} активных`;
+
+  const tbody = document.getElementById('promo-tbody');
+  const empty = document.getElementById('promo-empty');
+
+  if (!promos.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  tbody.innerHTML = promos.map(p => `
+    <tr>
+      <td class="num">${escapeHtml(p.code)}</td>
+      <td>${p.discount_pct}%</td>
+      <td class="muted">${p.uses_left ?? '∞'}</td>
+      <td class="muted">${p.expires_at ? fmtDate(p.expires_at) : '—'}</td>
+      <td class="muted">${fmtDate(p.created_at)}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deletePromo('${escapeHtml(p.code)}')">Удалить</button></td>
+    </tr>
+  `).join('');
+}
+
+async function createPromo() {
+  const code     = document.getElementById('promo-code').value.trim();
+  const discount = Number(document.getElementById('promo-discount').value);
+  const usesVal  = document.getElementById('promo-uses').value;
+  const expires  = document.getElementById('promo-expires').value;
+  const err = document.getElementById('promo-error');
+  err.style.display = 'none';
+
+  if (!code || !discount || discount < 1 || discount > 100) {
+    err.textContent = 'Укажите код и скидку от 1 до 100%';
+    err.style.display = 'block';
+    return;
+  }
+
+  try {
+    const res = await authedFetch('/admin/promo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code,
+        discount_pct: discount,
+        uses_left: usesVal ? Number(usesVal) : null,
+        expires_at: expires || null,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      err.textContent = data.detail || 'Не удалось создать промокод';
+      err.style.display = 'block';
+      return;
+    }
+    document.getElementById('promo-code').value = '';
+    document.getElementById('promo-discount').value = '';
+    document.getElementById('promo-uses').value = '';
+    document.getElementById('promo-expires').value = '';
+    loadPromos();
+  } catch(e) {
+    err.textContent = 'Ошибка сети';
+    err.style.display = 'block';
+  }
+}
+
+async function deletePromo(code) {
+  if (!confirm(`Удалить промокод ${code}?`)) return;
+  await authedFetch(`/admin/promo/${code}`, { method: 'DELETE' });
+  loadPromos();
+}
+
+// ── Users & payments ─────────────────────────────────────────────────────────
+async function loadUsers() {
+  const res = await authedFetch('/admin/users?limit=50');
+  const users = await res.json();
+
+  document.getElementById('users-tbody').innerHTML = users.map(u => {
+    const statusPill = u.plan_id
+      ? (u.sub_active ? '<span class="pill pill-success">активна</span>' : '<span class="pill pill-muted">истекла</span>')
+      : '<span class="pill pill-muted">нет</span>';
+    return `
+      <tr>
+        <td class="muted" style="font-size:.8rem">#${u.id}</td>
+        <td style="font-family:var(--mono);font-size:.82rem">${escapeHtml(u.rw_username || '—')}</td>
+        <td>${escapeHtml(u.email)}</td>
+        <td class="muted">${fmtDate(u.created_at)}</td>
+        <td>${PLAN_NAMES[u.plan_id] || u.plan_id || '—'}</td>
+        <td class="muted">${u.expires_at ? fmtDate(u.expires_at) : '—'}</td>
+        <td>${statusPill}</td>
+        <td class="num">${u.bonus_days}</td>
+        <td class="num">${fmtMoney(u.total_paid)}</td>
+        <td><button class="btn btn-ghost" style="font-size:.78rem;padding:4px 10px" onclick="openUserModal(${u.id},'${escapeHtml(u.email)}')">⚙️ Управление</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ── User modal ─────────────────────────────────────────────────────────────────
+let _activeUserId = null;
+
+async function openUserModal(userId, email) {
+  _activeUserId = userId;
+  document.getElementById('user-modal-email').textContent = email;
+  document.getElementById('user-modal-status').textContent = '';
+  document.getElementById('user-add-days-inp').value = '';
+  document.getElementById('user-bonus-days-inp').value = '';
+
+  const modal = document.getElementById('user-modal');
+  modal.style.display = 'flex';
+
+  // Загружаем детали пользователя
+  try {
+    const res  = await authedFetch(`/admin/users/${userId}`);
+    const data = await res.json();
+    const sub  = data.subscription;
+    const info = document.getElementById('user-modal-info');
+    info.innerHTML = `
+      <b>ID:</b> ${data.id}<br>
+      <b>Триал использован:</b> ${data.trial_used ? 'Да' : 'Нет'}<br>
+      <b>Бонусных дней:</b> ${data.bonus_days}<br>
+      ${sub ? `<b>Подписка:</b> ${PLAN_NAMES[sub.plan_id] || sub.plan_id} до ${fmtDate(sub.expires_at)}<br>` : '<b>Подписка:</b> нет<br>'}
+      <b>Платежей:</b> ${data.payments?.length || 0} шт.
+    `;
+  } catch(e) {
+    document.getElementById('user-modal-info').textContent = 'Не удалось загрузить данные';
+  }
+}
+
+function closeUserModal(e) {
+  if (e && e.target.id !== 'user-modal') return;
+  document.getElementById('user-modal').style.display = 'none';
+  _activeUserId = null;
+}
+
+function setUserStatus(msg, isError = false) {
+  const el = document.getElementById('user-modal-status');
+  el.textContent = msg;
+  el.style.color = isError ? '#dc2626' : 'var(--success)';
+}
+
+async function userAddDays() {
+  const days = parseInt(document.getElementById('user-add-days-inp').value);
+  if (!days || isNaN(days)) { setUserStatus('Введите количество дней', true); return; }
+  const res  = await authedFetch(`/admin/users/${_activeUserId}/add-days`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ days }),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    setUserStatus(`✅ Подписка продлена до ${data.new_expires}`);
+    loadUsers();
+  } else {
+    setUserStatus(data.detail || 'Ошибка', true);
+  }
+}
+
+async function userAddBonusDays() {
+  const days = parseInt(document.getElementById('user-bonus-days-inp').value);
+  if (!days || isNaN(days)) { setUserStatus('Введите количество дней', true); return; }
+  const res  = await authedFetch(`/admin/users/${_activeUserId}/add-bonus-days`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ days }),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    setUserStatus(`✅ Бонусных дней теперь: ${data.bonus_days}`);
+    loadUsers();
+  } else {
+    setUserStatus('Ошибка', true);
+  }
+}
+
+async function userResetTrial() {
+  if (!confirm('Сбросить пробный период? Пользователь сможет активировать триал снова.')) return;
+  const res = await authedFetch(`/admin/users/${_activeUserId}/reset-trial`, { method: 'POST' });
+  const data = await res.json();
+  setUserStatus(data.ok ? '✅ Триал сброшен' : 'Ошибка', !data.ok);
+  if (data.ok) loadUsers();
+}
+
+async function userDelete() {
+  const email = document.getElementById('user-modal-email').textContent;
+  if (!confirm(`Удалить пользователя ${email}?\n\nВсе данные будут удалены. Действие необратимо.`)) return;
+  const res  = await authedFetch(`/admin/users/${_activeUserId}`, { method: 'DELETE' });
+  const data = await res.json();
+  if (data.ok) {
+    document.getElementById('user-modal').style.display = 'none';
+    toast(`Пользователь ${email} удалён`);
+    loadUsers();
+  } else {
+    setUserStatus('Ошибка удаления', true);
+  }
+}
+
+async function loadPayments() {
+  const res = await authedFetch('/admin/payments?limit=50');
+  const payments = await res.json();
+
+  const statusPill = {
+    paid:    '<span class="pill pill-success">оплачен</span>',
+    pending: '<span class="pill pill-warn">ожидание</span>',
+    failed:  '<span class="pill pill-danger">ошибка</span>',
+  };
+
+  document.getElementById('payments-tbody').innerHTML = payments.map(p => `
+    <tr>
+      <td>${escapeHtml(p.email)}</td>
+      <td>${p.plan_name}</td>
+      <td class="num">${fmtMoney(p.amount_rub)}</td>
+      <td>${statusPill[p.status] || `<span class="pill pill-muted">${p.status}</span>`}</td>
+      <td class="muted">${p.promo_code ? `${escapeHtml(p.promo_code)} (-${p.discount_pct}%)` : '—'}</td>
+      <td class="muted">${fmtDate(p.created_at)}</td>
+      <td class="muted">${p.paid_at ? fmtDate(p.paid_at) : '—'}</td>
+    </tr>
+  `).join('');
+}
+
+// ── Аналитика: воронка конверсии ─────────────────────────────────────────────
+async function loadFunnel() {
+  try {
+    const res = await authedFetch('/analytics/summary?days=30');
+    if (!res || !res.ok) return;
+    const d = await res.json();
+    const ev = d.by_event || {};
+    const visits  = ev.visit || 0;
+    const uniq    = d.unique_visitors || 0;
+    const plans   = ev.plans_view || 0;
+    const regOpen = ev.register_open || 0;
+    const reg     = ev.register || 0;
+    const trial   = ev.trial_activated || 0;
+    const paid    = ev.payment_success || 0;
+
+    const base = Math.max(visits, 1);
+    // Мин. ширина 22% — чтобы даже маленькие этапы (например «Оплатили») были
+    // видны и читаемы, а не схлопывались в тонкую полоску.
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = fmtNum(val); };
+    const bar = (id, val) => { const el = document.getElementById(id); if (el) el.style.width = Math.max(22, Math.min(100, Math.round(val / base * 100))) + '%'; };
+
+    set('fn-visits', visits);   bar('fn-visits-bar', visits);
+    set('fn-uniq', uniq);       bar('fn-uniq-bar', uniq);
+    set('fn-plans', plans);     bar('fn-plans-bar', plans);
+    set('fn-regopen', regOpen); bar('fn-regopen-bar', regOpen);
+    set('fn-register', reg);    bar('fn-register-bar', reg);
+    set('fn-trial', trial);     bar('fn-trial-bar', trial);
+    set('fn-paid', paid);       bar('fn-paid-bar', paid);
+
+    const pct = (a, b) => b > 0 ? Math.round(a / b * 100) : 0;
+
+    // Процент перехода на каждом шаге воронки (сколько % от предыдущего этапа дошло сюда)
+    const steps = [visits, uniq, plans, regOpen, reg, trial, paid];
+    for (let i = 1; i < steps.length; i++) {
+      const el = document.getElementById('fn-gap-' + i);
+      if (!el) continue;
+      const p = pct(steps[i], steps[i - 1]);
+      el.textContent = p + '%';
+      el.classList.toggle('is-good', p >= 50);
+    }
+
+    document.getElementById('funnel-conv').innerHTML = `
+      <div class="funnel-conv-item"><div class="funnel-conv-val">${pct(reg, visits)}%</div><div class="funnel-conv-label">визит → регистрация</div></div>
+      <div class="funnel-conv-item"><div class="funnel-conv-val">${pct(paid, reg)}%</div><div class="funnel-conv-label">регистрация → оплата</div></div>
+      <div class="funnel-conv-item"><div class="funnel-conv-val">${pct(paid, visits)}%</div><div class="funnel-conv-label">визит → оплата</div></div>
+    `;
+
+    // Визиты по источнику — заполняется само, как только в ссылках рекламы
+    // используется ?ref=метка (например ?ref=tgads для Telegram Ads).
+    const byRef = d.by_ref || [];
+    const refEl = document.getElementById('funnel-by-ref');
+    if (refEl) {
+      refEl.innerHTML = byRef.length
+        ? byRef.map(r => `
+            <div class="funnel-conv-item"><div class="funnel-conv-val">${fmtNum(r.visits)}</div><div class="funnel-conv-label">${escapeHtml(r.ref)}</div></div>
+          `).join('')
+        : '<p class="muted" style="font-size:.85rem">Пока нет визитов с меткой ?ref=… — появится после запуска кампании</p>';
+    }
+  } catch (e) {}
+}
+
+// ── Блог ──────────────────────────────────────────────────────────────────────
+let _editPostId = null;
+
+async function loadBlogAdmin() {
+  try {
+    const res  = await authedFetch('/blog/admin/all');
+    const posts = await res.json();
+    const sub  = document.getElementById('blog-admin-sub');
+    if (sub) sub.textContent = `${posts.length} статей`;
+    const el = document.getElementById('blog-list');
+    if (!el) return;
+    if (!posts.length) { el.innerHTML = '<p class="muted" style="font-size:.9rem">Статей пока нет</p>'; return; }
+    el.innerHTML = posts.map(p => `
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:.9rem">${escapeHtml(p.title)}</div>
+          <div style="font-size:.78rem;color:var(--muted)">/blog/${p.slug} · ${p.views} просм. · ${fmtDate(p.created_at)}</div>
+        </div>
+        <span class="pill ${p.published ? 'pill-ok' : 'pill-muted'}" style="font-size:.72rem">${p.published ? 'опубликована' : 'черновик'}</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-ghost" style="font-size:.78rem;padding:4px 10px" onclick="editBlogPost(${p.id})">✏️</button>
+          <button class="btn btn-ghost" style="font-size:.78rem;padding:4px 10px" onclick="toggleBlogPost(${p.id})">${p.published ? 'Скрыть' : 'Опубл.'}</button>
+          <button class="btn btn-ghost" style="font-size:.78rem;padding:4px 10px;color:var(--danger)" onclick="deleteBlogPost(${p.id})">🗑</button>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {}
+}
+
+function blogCmd(cmd) {
+  document.getElementById('blog-editor').focus();
+  document.execCommand(cmd, false, null);
+}
+function blogH2() { document.getElementById('blog-editor').focus(); document.execCommand('formatBlock', false, 'h2'); }
+function blogH3() { document.getElementById('blog-editor').focus(); document.execCommand('formatBlock', false, 'h3'); }
+function blogLink() {
+  const url = prompt('URL:'); if (!url) return;
+  const text = prompt('Текст ссылки:', url);
+  document.getElementById('blog-editor').focus();
+  document.execCommand('insertHTML', false, `<a href="${url}">${text||url}</a>`);
+}
+function blogQuote() {
+  document.getElementById('blog-editor').focus();
+  document.execCommand('insertHTML', false, '<blockquote>Цитата</blockquote>');
+}
+function blogCode() {
+  document.getElementById('blog-editor').focus();
+  document.execCommand('insertHTML', false, '<pre><code>код здесь</code></pre>');
+}
+
+function resetBlogForm() {
+  _editPostId = null;
+  document.getElementById('blog-title').value   = '';
+  document.getElementById('blog-excerpt').value = '';
+  document.getElementById('blog-tags').value    = '';
+  document.getElementById('blog-cover').value   = '';
+  document.getElementById('blog-editor').innerHTML = '';
+  document.getElementById('blog-form-title').textContent = '+ Новая статья';
+  document.getElementById('blog-save-btn').textContent   = '💾 Сохранить черновик';
+  document.getElementById('blog-status').textContent     = '';
+}
+
+async function editBlogPost(id) {
+  try {
+    const res  = await authedFetch(`/blog/admin/all`);
+    const all  = await res.json();
+    const post = all.find(p => p.id === id);
+    if (!post) return;
+    // Загружаем полный контент
+    const r2   = await fetch(`/api/blog/${post.slug}`).catch(() => null);
+    const full = r2 && r2.ok ? await r2.json() : post;
+    _editPostId = id;
+    document.getElementById('blog-title').value   = post.title;
+    document.getElementById('blog-excerpt').value = full.excerpt || '';
+    document.getElementById('blog-tags').value    = full.tags   || '';
+    document.getElementById('blog-cover').value   = full.cover  || '';
+    document.getElementById('blog-editor').innerHTML = full.body || '';
+    document.getElementById('blog-form-title').textContent = `✏️ Редактировать: ${post.title}`;
+    document.getElementById('blog-save-btn').textContent   = '💾 Сохранить изменения';
+    document.getElementById('blog-section').open = true;
+    document.getElementById('blog-editor').scrollIntoView({behavior:'smooth'});
+  } catch(e) { toast('Ошибка загрузки статьи'); }
+}
+
+async function saveBlogPost(publish = false) {
+  const title   = document.getElementById('blog-title').value.trim();
+  const excerpt = document.getElementById('blog-excerpt').value.trim();
+  const body    = document.getElementById('blog-editor').innerHTML.trim();
+  const tags    = document.getElementById('blog-tags').value.trim();
+  const cover   = document.getElementById('blog-cover').value.trim();
+  const status  = document.getElementById('blog-status');
+
+  if (!title || !excerpt || !body) { toast('Заполните заголовок, описание и текст'); return; }
+
+  const payload = { title, excerpt, body, tags, cover, published: publish ? 1 : 0 };
+  try {
+    let res;
+    if (_editPostId) {
+      res = await authedFetch(`/blog/admin/${_editPostId}`, {
+        method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+      });
+    } else {
+      res = await authedFetch('/blog/admin/', {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+      });
+    }
+    const data = await res.json();
+    if (data.ok) {
+      status.textContent = publish ? '✅ Опубликовано!' : '✅ Черновик сохранён';
+      status.style.color = 'var(--success)';
+      if (!_editPostId && data.slug) {
+        status.textContent += ` → /blog/${data.slug}`;
+      }
+      loadBlogAdmin();
+      if (!_editPostId) resetBlogForm();
+    }
+  } catch(e) { status.textContent = '❌ Ошибка'; status.style.color = 'var(--danger)'; }
+}
+
+async function toggleBlogPost(id) {
+  const res = await authedFetch(`/blog/admin/${id}/toggle`, { method: 'PATCH' });
+  if ((await res.json()).ok) { loadBlogAdmin(); }
+}
+
+async function deleteBlogPost(id) {
+  if (!confirm('Удалить статью?')) return;
+  const res = await authedFetch(`/blog/admin/${id}`, { method: 'DELETE' });
+  if ((await res.json()).ok) { loadBlogAdmin(); toast('Статья удалена'); }
+}
+
+// ── Рассылка ──────────────────────────────────────────────────────────────────
+async function updateNewsletterCount() {
+  try {
+    const [r1, r2] = await Promise.all([
+      authedFetch('/admin/newsletter/count?audience=all'),
+      authedFetch('/admin/newsletter/count?audience=active'),
+    ]);
+    const d1 = await r1.json();
+    const d2 = await r2.json();
+    document.getElementById('count-all').textContent    = d1.count;
+    document.getElementById('count-active').textContent = d2.count;
+    const sub = document.getElementById('newsletter-sub');
+    if (sub) sub.textContent = `Всего: ${d1.count} польз., активных: ${d2.count}`;
+  } catch(e) {}
+}
+
+function nlCmd(cmd) {
+  document.getElementById('nl-editor').focus();
+  document.execCommand(cmd, false, null);
+}
+
+function nlHeading() {
+  document.getElementById('nl-editor').focus();
+  document.execCommand('formatBlock', false, 'h2');
+}
+
+function nlLink() {
+  const url = prompt('URL ссылки:');
+  if (!url) return;
+  const text = prompt('Текст ссылки:', 'Перейти');
+  document.getElementById('nl-editor').focus();
+  document.execCommand('insertHTML', false, `<a href="${url}" style="color:#ee451b">${text || url}</a>`);
+}
+
+function nlBtn() {
+  const text = prompt('Текст кнопки:', 'Открыть кабинет');
+  const url  = prompt('URL кнопки:', 'https://nexalink.online/cabinet');
+  if (!text || !url) return;
+  document.getElementById('nl-editor').focus();
+  document.execCommand('insertHTML', false,
+    `<br><a href="${url}" style="display:inline-block;background:#ee451b;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;margin:8px 0">${text}</a><br>`
+  );
+}
+
+function toggleNlPreview() {
+  const wrap  = document.getElementById('nl-preview');
+  const frame = document.getElementById('nl-preview-frame');
+  const btn   = document.getElementById('nl-preview-btn');
+  if (wrap.style.display === 'none') {
+    const subject  = document.getElementById('nl-subject').value || 'Письмо от NEXALINK';
+    const body     = document.getElementById('nl-editor').innerHTML;
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>body{margin:0;padding:0;background:#f5f5f0;font-family:-apple-system,sans-serif}
+.wrap{max-width:560px;margin:24px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 16px rgba(0,0,0,.06)}
+.head{background:#0a1f3a;padding:24px 32px;text-align:center;color:#fff;font-size:1.3rem;font-weight:700}
+.body{padding:28px 32px;font-size:.95rem;line-height:1.7;color:#444}
+.body h2{color:#0a1f3a;margin-top:0}
+.foot{padding:16px 32px;border-top:1px solid #f0ede8;font-size:.78rem;color:#999;text-align:center}
+.foot a{color:#ee451b;text-decoration:none}
+</style></head><body>
+<div class="wrap">
+<div class="head">🛰 NEXALINK</div>
+<div class="body">${body}</div>
+<div class="foot"><a href="#">Личный кабинет</a> · <a href="#">Поддержка</a></div>
+</div></body></html>`;
+    frame.srcdoc = html;
+    wrap.style.display = '';
+    btn.textContent = '✕ Закрыть превью';
+  } else {
+    wrap.style.display = 'none';
+    btn.textContent = '👁 Превью';
+  }
+}
+
+async function sendNewsletter() {
+  const subject  = document.getElementById('nl-subject').value.trim();
+  const body     = document.getElementById('nl-editor').innerHTML.trim();
+  const audience = document.querySelector('input[name="newsletter-audience"]:checked')?.value || 'all';
+  const status   = document.getElementById('nl-status');
+  const btn      = document.getElementById('nl-send-btn');
+
+  if (!subject) { toast('Введите тему письма'); return; }
+  if (!body || body === '<br>') { toast('Напишите текст рассылки'); return; }
+
+  const countEl = audience === 'all'
+    ? document.getElementById('count-all')
+    : document.getElementById('count-active');
+  const count = countEl?.textContent || '?';
+
+  if (!confirm(`Отправить рассылку ${count} пользователям?\n\nТема: ${subject}`)) return;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Отправляем...';
+  status.textContent = '';
+
+  try {
+    const res  = await authedFetch('/admin/newsletter/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subject, html_body: body, audience }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      status.textContent = `✅ Отправлено: ${data.sent}, ошибок: ${data.failed}`;
+      toast(`Рассылка отправлена: ${data.sent} писем`);
+    } else {
+      status.textContent = '❌ Ошибка отправки';
+    }
+  } catch(e) {
+    status.textContent = '❌ Ошибка сети';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📨 Отправить рассылку';
+  }
+}
+
+// ── Ноды: нагрузка ───────────────────────────────────────────────────────────
+async function loadNodes() {
+  const el = document.getElementById('nodes-tbody');
+  if (!el) return;
+  try {
+    const res = await authedFetch('/admin/nodes-load');
+    if (!res || !res.ok) return;
+    const data = await res.json();
+    const nodes = data.nodes || [];
+
+    const sub = document.getElementById('nodes-sub');
+    const online = nodes.filter(n => n.connected && !n.disabled).length;
+    if (sub) sub.textContent = `${online} из ${nodes.length} на связи · обновлено ${new Date().toLocaleTimeString('ru-RU')}`;
+
+    if (!nodes.length) {
+      el.innerHTML = '<tr><td colspan="7" style="padding:16px 12px;color:var(--muted)">Нет данных</td></tr>';
+      return;
+    }
+
+    el.innerHTML = nodes.map(n => {
+      const statusPill = n.disabled
+        ? '<span class="pill pill-muted">отключена</span>'
+        : (n.connected ? '<span class="pill pill-success">на связи</span>' : '<span class="pill pill-danger">не в сети</span>');
+
+      // Грубая цветовая подсветка перегрузки — по числу CPU, если знаем, иначе просто по значению.
+      const load = n.load_avg_1m;
+      let loadCls = '';
+      if (load != null && n.cpus) {
+        const ratio = load / n.cpus;
+        loadCls = ratio > 1.5 ? 'color:var(--danger);font-weight:600' : (ratio > 0.9 ? 'color:var(--warn);font-weight:600' : '');
+      }
+      const memCls = n.mem_used_pct != null && n.mem_used_pct > 90 ? 'color:var(--danger);font-weight:600'
+        : (n.mem_used_pct != null && n.mem_used_pct > 75 ? 'color:var(--warn);font-weight:600' : '');
+
+      return `
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 12px;font-weight:600">${escapeHtml(n.name)} <span style="color:var(--muted);font-weight:400">${escapeHtml(n.address || '')}</span></td>
+          <td style="padding:10px 12px">${statusPill}</td>
+          <td style="padding:10px 12px">${n.users_online ?? '—'}</td>
+          <td style="padding:10px 12px;${loadCls}">${load != null ? load.toFixed(2) : '—'}${n.cpus ? ` / ${n.cpus} ядер` : ''}</td>
+          <td style="padding:10px 12px;${memCls}">${n.mem_used_pct != null ? n.mem_used_pct + '%' : '—'}</td>
+          <td style="padding:10px 12px;color:var(--muted)">${fmtBytesPerSec(n.rx_bytes_per_sec)} / ${fmtBytesPerSec(n.tx_bytes_per_sec)}</td>
+          <td style="padding:10px 12px;color:var(--muted)">${fmtUptime(n.xray_uptime_sec)}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch(e) {}
+}
+
+// ── Возвраты ──────────────────────────────────────────────────────────────────
+async function loadRefunds() {
+  try {
+    const res = await authedFetch('/admin/refunds');
+    if (!res || !res.ok) return;
+    const list = await res.json();
+    const sub = document.getElementById('refunds-sub');
+    const el  = document.getElementById('refunds-list');
+    if (!el) return;
+
+    const pending = list.filter(r => r.refund_requested !== 2);
+    if (sub) sub.textContent = pending.length ? `⚠️ ${pending.length} ожидают возврата` : 'Нет запросов';
+
+    if (!list.length) {
+      el.innerHTML = '<p class="muted" style="font-size:.9rem">Запросов на возврат нет</p>';
+      return;
+    }
+
+    el.innerHTML = `
+      <table style="width:100%;border-collapse:collapse;font-size:.88rem">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border);text-align:left">
+            <th style="padding:8px 12px">Email</th>
+            <th style="padding:8px 12px">Тариф</th>
+            <th style="padding:8px 12px">Сумма</th>
+            <th style="padding:8px 12px">Оплачено</th>
+            <th style="padding:8px 12px">Статус</th>
+            <th style="padding:8px 12px">Действие</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(r => `
+            <tr style="border-bottom:1px solid var(--border)">
+              <td style="padding:10px 12px;font-weight:600">${escapeHtml(r.email)}</td>
+              <td style="padding:10px 12px">${escapeHtml(r.plan_name)}</td>
+              <td style="padding:10px 12px">${r.amount_rub} ₽</td>
+              <td style="padding:10px 12px;color:var(--muted)">${fmtDate(r.paid_at || r.created_at)}</td>
+              <td style="padding:10px 12px">
+                ${r.refund_requested === 2
+                  ? '<span class="pill pill-ok">Выполнен</span>'
+                  : '<span class="pill pill-warn" style="background:#fffbeb;color:#b45309;border-color:#fde68a">Ожидает</span>'}
+              </td>
+              <td style="padding:10px 12px">
+                ${r.refund_requested !== 2
+                  ? `<button class="btn btn-ghost" style="font-size:.82rem;padding:6px 12px" onclick="markRefundDone(${r.id})">✓ Выполнен</button>`
+                  : '—'}
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch(e) {}
+}
+
+async function markRefundDone(id) {
+  if (!confirm('Пометить возврат как выполненный?')) return;
+  const res = await authedFetch(`/admin/refunds/${id}/done`, { method: 'POST' });
+  if (res && res.ok) { loadRefunds(); toast('Возврат помечен как выполненный'); }
+}
+
+// ── Тикеты поддержки (сводка — полный ответ на /admin/tickets) ────────────────
+async function loadTickets() {
+  try {
+    const res = await authedFetch('/support/tickets?status=open');
+    if (!res || !res.ok) return;
+    const tickets = await res.json();
+    const sub = document.getElementById('tickets-sub');
+    const el  = document.getElementById('tickets-admin-list');
+    if (!el) return;
+
+    if (sub) sub.textContent = tickets.length ? `⚠️ ${tickets.length} открытых обращений` : 'Открытых тикетов нет';
+
+    if (!tickets.length) {
+      el.innerHTML = '<p class="muted" style="font-size:.9rem">Открытых тикетов нет</p>';
+      return;
+    }
+
+    el.innerHTML = `
+      <table style="width:100%;border-collapse:collapse;font-size:.88rem">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border);text-align:left">
+            <th style="padding:8px 12px">Пользователь</th>
+            <th style="padding:8px 12px">Дата</th>
+            <th style="padding:8px 12px">Сообщений</th>
+            <th style="padding:8px 12px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${tickets.slice(0, 8).map(t => {
+            const info = t.tg_username ? `@${escapeHtml(t.tg_username)}` : `id${t.tg_user_id}`;
+            return `
+            <tr style="border-bottom:1px solid var(--border)">
+              <td style="padding:10px 12px;font-weight:600">#${t.id} · ${escapeHtml(t.tg_name || 'Пользователь')} (${info})</td>
+              <td style="padding:10px 12px;color:var(--muted)">${fmtDate(t.created_at)}</td>
+              <td style="padding:10px 12px">${t.msg_count}</td>
+              <td style="padding:10px 12px"><a class="btn btn-ghost" style="font-size:.82rem;padding:6px 12px" href="/admin/tickets">Ответить →</a></td>
+            </tr>
+          `;}).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch(e) {}
+}
+
+// ── Объявления ────────────────────────────────────────────────────────────────
+async function loadAnnouncements() {
+  try {
+    const res = await authedFetch('/announcements/all');
+    if (!res || !res.ok) return;
+    const list = await res.json();
+    const el = document.getElementById('ann-list');
+    if (!el) return;
+    if (!list.length) { el.innerHTML = '<p class="muted" style="font-size:.9rem">Нет объявлений</p>'; return; }
+    el.innerHTML = list.map(a => `
+      <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px solid var(--border)">
+        <div style="flex:1">
+          <div style="font-weight:600;margin-bottom:4px">${escapeHtml(a.title)}
+            <span class="pill ${a.active ? 'pill-ok' : 'pill-muted'}" style="margin-left:8px;font-size:.7rem">${a.active ? 'активно' : 'скрыто'}</span>
+            <span class="pill pill-muted" style="margin-left:4px;font-size:.7rem">${a.type}</span>
+          </div>
+          <div style="font-size:.87rem;color:var(--muted)">${escapeHtml(a.body)}</div>
+          <div style="font-size:.78rem;color:var(--faint);margin-top:4px">${fmtDate(a.created_at)}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-shrink:0">
+          <button class="btn btn-ghost" style="font-size:.82rem;padding:6px 12px" onclick="toggleAnn(${a.id})">${a.active ? 'Скрыть' : 'Показать'}</button>
+          <button class="btn btn-ghost" style="font-size:.82rem;padding:6px 12px;color:var(--danger)" onclick="deleteAnn(${a.id})">Удалить</button>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {}
+}
+
+async function createAnnouncement() {
+  const title = document.getElementById('ann-title-inp').value.trim();
+  const body  = document.getElementById('ann-body-inp').value.trim();
+  const type  = document.getElementById('ann-type-inp').value;
+  const notifyEmail = document.getElementById('ann-email-inp').checked;
+  if (!title || !body) { alert('Заполни заголовок и текст'); return; }
+  if (notifyEmail && !confirm('Разослать это объявление всем пользователям по почте?')) return;
+  const res = await authedFetch('/announcements/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, body, type, active: 1, notify_email: notifyEmail })
+  });
+  if (res && res.ok) {
+    document.getElementById('ann-title-inp').value = '';
+    document.getElementById('ann-body-inp').value  = '';
+    document.getElementById('ann-email-inp').checked = false;
+    loadAnnouncements();
+    toast(notifyEmail ? 'Объявление создано, письма рассылаются' : 'Объявление создано');
+  }
+}
+
+async function toggleAnn(id) {
+  const res = await authedFetch(`/announcements/${id}/toggle`, { method: 'PATCH' });
+  if (res && res.ok) loadAnnouncements();
+}
+
+async function deleteAnn(id) {
+  if (!confirm('Удалить объявление?')) return;
+  const res = await authedFetch(`/announcements/${id}`, { method: 'DELETE' });
+  if (res && res.ok) { loadAnnouncements(); toast('Удалено'); }
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+async function loadAll() {
+  // Сразу грузим только статистику — главное
+  await loadStats();
+  // Остальное — с небольшой задержкой чтобы не перегружать
+  setTimeout(() => loadUsers(), 100);
+  setTimeout(() => loadPayments(), 200);
+  setTimeout(() => updateNewsletterCount(), 300);
+  setTimeout(() => loadBlogAdmin(), 400);
+  setTimeout(() => loadAnnouncements(), 500);
+  setTimeout(() => loadRefunds(), 600);
+  setTimeout(() => loadTickets(), 650);
+  setTimeout(() => loadReviews(), 700);
+  setTimeout(() => loadPromos(), 800);
+  setTimeout(() => loadFunnel(), 900);
+  setTimeout(() => loadNodes(), 1000);
+}
+
+// Ноды — единственный по-настоящему "живой" раздел (нагрузка меняется постоянно),
+// остальные обновляются вручную по кнопке. Автообновление только пока вкладка видима.
+setInterval(() => {
+  if (document.visibilityState === 'visible' && token) loadNodes();
+}, 30000);
+
+async function init() {
+  if (!token) { showLogin(); return; }
+  try {
+    const res = await authedFetch('/auth/me').catch(() => null);
+    if (res && res.ok) {
+      const me = await res.json();
+      document.getElementById('nav-email').textContent = me.email || '';
+    }
+    await loadAll();
+    document.getElementById('loading').classList.add('hidden');
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('nav').classList.remove('hidden');
+    document.getElementById('app').classList.remove('hidden');
+  } catch(e) {
+    // showLogin уже вызван внутри authedFetch при 401/403
+  }
+}
+
+document.getElementById('login-password').addEventListener('keydown', e => {
+  if (e.key === 'Enter') adminLogin();
+});
+
+init();
+</script>
+</body>
+</html>

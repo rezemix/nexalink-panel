@@ -1,0 +1,15 @@
+[nexalink-panel]
+enabled = true
+filter = nexalink-panel
+backend = systemd
+maxretry = 5
+findtime = 10m
+bantime = 1h
+ignoreip = 127.0.0.1/8 ::1
+# бан только на порт админки: SSH и VPN-входы не трогаем
+action = %(banaction)s[name=nexalink-panel, port="9443", protocol=tcp]
+---
+[Definition]
+failregex = ^.*?<HOST>:\d+ - "POST /api/admin/login HTTP/1\.1" 401
+ignoreregex =
+journalmatch = _SYSTEMD_UNIT=vpnpanel.service

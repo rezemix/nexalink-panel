@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тикеты поддержки — NEXALINK</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:        #fafaf8;
+  --surface:   #ffffff;
+  --border:    #eceae5;
+  --border-strong: #ddd9d2;
+  --text:      #0a1f3a;
+  --muted:     #6b6b6b;
+  --faint:     #a8a59e;
+  --accent:    #ee451b;
+  --accent-soft: #fdeae4;
+  --navy:      #0a1f3a;
+  --success:   #1a8a4a;
+  --success-soft: #e7f5ec;
+  --warn:      #b9760a;
+  --warn-soft: #fcf2e2;
+  --danger:    #c2362c;
+  --danger-soft: #fbece9;
+
+  --display: 'Inter Tight', sans-serif;
+  --body:    'Inter', sans-serif;
+  --mono:    'JetBrains Mono', monospace;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+.hidden{display:none!important}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--body);font-size:16px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;min-height:100vh;
+}
+
+#loading{
+  position:fixed;inset:0;z-index:999;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+}
+.load-mark{width:32px;height:32px;border-radius:9px;background:var(--accent);animation:pulse-mark 1.4s ease-in-out infinite}
+@keyframes pulse-mark{0%,100%{opacity:1}50%{opacity:.25}}
+
+nav{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:22px 48px;
+  background:rgba(250,250,248,.85);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  font-family:var(--display);font-size:1.15rem;font-weight:600;
+  letter-spacing:-.01em;color:var(--text);text-decoration:none;
+  display:flex;align-items:center;gap:11px;
+}
+.nav-title{font-size:.85rem;color:var(--muted);margin-left:4px}
+.nav-right{display:flex;align-items:center;gap:16px}
+.nav-email{font-size:.85rem;color:var(--muted)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px 18px;border-radius:99px;
+  font-family:var(--body);font-size:.875rem;font-weight:500;
+  cursor:pointer;text-decoration:none;border:1px solid transparent;
+  transition:all .15s;white-space:nowrap;background:none;
+}
+.btn-ghost{color:var(--text);border-color:var(--border-strong);background:transparent}
+.btn-ghost:hover{background:var(--surface);border-color:var(--text)}
+.btn-primary{background:var(--text);color:var(--bg)}
+.btn-primary:hover{background:var(--accent)}
+.btn-danger{color:var(--danger);border-color:var(--danger-soft)}
+.btn-danger:hover{background:var(--danger-soft)}
+.btn-sm{padding:7px 13px;font-size:.78rem}
+
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);width:100%;max-width:380px;padding:36px;box-shadow:0 20px 60px rgba(0,0,0,.06)}
+.login-title{font-family:var(--display);font-size:1.3rem;font-weight:600;margin-bottom:6px;letter-spacing:-.01em;text-align:center}
+.login-sub{font-size:.85rem;color:var(--muted);text-align:center;margin-bottom:28px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:8px}
+.form-group input{
+  width:100%;background:var(--bg);border:1px solid var(--border-strong);
+  color:var(--text);font-size:.9rem;padding:11px 14px;
+  border-radius:var(--r-sm);outline:none;transition:border-color .15s;font-family:var(--body);
+}
+.form-group input:focus{border-color:var(--accent)}
+.form-error{color:var(--danger);font-size:.8rem;margin-top:10px;text-align:center;display:none}
+
+.container{max-width:900px;margin:0 auto;padding:32px 24px 80px}
+
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;gap:12px;flex-wrap:wrap}
+.page-title{font-family:var(--display);font-size:1.4rem;font-weight:600;letter-spacing:-.01em}
+.page-sub{font-size:.85rem;color:var(--muted);margin-top:4px}
+
+.tabs{display:flex;gap:8px;margin-bottom:20px}
+.tab{
+  padding:8px 16px;border-radius:99px;font-size:.85rem;font-weight:500;
+  border:1px solid var(--border-strong);cursor:pointer;background:var(--surface);color:var(--muted);
+}
+.tab.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+
+.ticket-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);margin-bottom:14px;overflow:hidden}
+.ticket-head{padding:18px 22px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ticket-who{font-weight:600;font-size:.95rem}
+.ticket-meta{font-size:.78rem;color:var(--muted);margin-top:4px}
+.ticket-snippet{font-size:.85rem;color:var(--muted);margin-top:6px;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ticket-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+
+.pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:.74rem;font-weight:600;white-space:nowrap}
+.pill-warn{background:var(--warn-soft);color:var(--warn)}
+.pill-muted{background:var(--border);color:var(--muted)}
+
+.ticket-body{border-top:1px solid var(--border);padding:20px 22px;display:none}
+.ticket-body.open{display:block}
+
+.msg{padding:10px 14px;border-radius:var(--r-md);margin-bottom:10px;font-size:.88rem;line-height:1.5;max-width:80%}
+.msg-user{background:var(--bg);border:1px solid var(--border)}
+.msg-admin{background:var(--accent-soft);margin-left:auto}
+.msg-time{font-size:.72rem;color:var(--faint);margin-top:4px}
+
+.reply-form{display:flex;gap:10px;margin-top:16px;align-items:flex-end}
+.reply-form textarea{
+  flex:1;min-height:60px;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);
+  font-family:var(--body);font-size:.9rem;resize:vertical;background:var(--bg);color:var(--text);outline:none;
+}
+.reply-form textarea:focus{border-color:var(--accent)}
+
+.empty-state{padding:60px 20px;text-align:center;color:var(--faint);font-size:.9rem}
+
+@media(max-width:640px){
+  nav{padding:18px 24px}
+  .container{padding:24px 16px 60px}
+  .nav-email{display:none}
+  .msg{max-width:100%}
+  .reply-form{flex-direction:column;align-items:stretch}
+}
+</style>
+</head>
+<body>
+
+<div id="loading"><div class="load-mark"></div></div>
+
+<div id="login-screen" class="hidden">
+  <div class="login-box">
+    <div class="login-title">Админ-панель</div>
+    <div class="login-sub">NEXALINK · вход для администраторов</div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="you@example.com" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>Пароль</label>
+      <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="adminLogin()">Войти</button>
+    <div class="form-error" id="login-error"></div>
+  </div>
+</div>
+
+<nav class="hidden" id="nav">
+  <a class="logo" href="/admin">
+    NEXALINK
+    <span class="nav-title">· Тикеты поддержки</span>
+  </a>
+  <div class="nav-right">
+    <a class="btn btn-ghost btn-sm" href="/admin">← Вся админка</a>
+    <div class="nav-email" id="nav-email"></div>
+    <button class="btn btn-ghost btn-sm" onclick="logout()">Выйти</button>
+  </div>
+</nav>
+
+<div class="container hidden" id="app">
+  <div class="page-header">
+    <div>
+      <div class="page-title">🎫 Тикеты поддержки</div>
+      <div class="page-sub" id="page-sub">—</div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="loadTickets()">↻ Обновить</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-open" onclick="switchTab('open')">Открытые</div>
+    <div class="tab" id="tab-closed" onclick="switchTab('closed')">Закрытые</div>
+  </div>
+
+  <div id="tickets-list"></div>
+</div>
+
+<script>
+const API = '/api';
+let token = localStorage.getItem('nx_token');
+let currentStatus = 'open';
+let ticketsCache = [];
+
+function showLogin(message) {
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('nav').classList.add('hidden');
+  document.getElementById('app').classList.add('hidden');
+  if (message) {
+    const err = document.getElementById('login-error');
+    err.textContent = message;
+    err.style.display = 'block';
+  }
+}
+
+async function adminLogin() {
+  const email    = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const err = document.getElementById('login-error');
+  err.style.display = 'none';
+  if (!email || !password) {
+    err.textContent = 'Заполните email и пароль';
+    err.style.display = 'block';
+    return;
+  }
+  try {
+    const res  = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      err.textContent = data.detail || 'Неверный email или пароль';
+      err.style.display = 'block';
+      return;
+    }
+    token = data.token;
+    localStorage.setItem('nx_token', token);
+    document.getElementById('nav-email').textContent = data.email;
+    init();
+  } catch(e) {
+    err.textContent = 'Ошибка сети';
+    err.style.display = 'block';
+  }
+}
+
+function logout() {
+  localStorage.removeItem('nx_token');
+  token = null;
+  showLogin();
+}
+
+async function authedFetch(path, opts = {}) {
+  const res = await fetch(`${API}${path}`, {
+    ...opts,
+    headers: { ...(opts.headers || {}), 'Authorization': `Bearer ${token}` },
+  });
+  if (res.status === 401) { logout(); throw new Error('unauthorized'); }
+  if (res.status === 403) { showLogin('Этот аккаунт не имеет доступа к админ-панели'); localStorage.removeItem('nx_token'); throw new Error('forbidden'); }
+  return res;
+}
+
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = new Date(s.replace(' ', 'T'));
+  if (isNaN(d)) return s;
+  return d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+}
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[<>&"']/g, c => ({
+    '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;'
+  }[c]));
+}
+
+function switchTab(status) {
+  currentStatus = status;
+  document.getElementById('tab-open').classList.toggle('active', status === 'open');
+  document.getElementById('tab-closed').classList.toggle('active', status === 'closed');
+  loadTickets();
+}
+
+async function loadTickets() {
+  const res = await authedFetch(`/support/tickets?status=${currentStatus}`);
+  ticketsCache = await res.json();
+
+  document.getElementById('page-sub').textContent =
+    currentStatus === 'open' ? `${ticketsCache.length} открытых обращений` : `${ticketsCache.length} закрытых обращений`;
+
+  const list = document.getElementById('tickets-list');
+  if (!ticketsCache.length) {
+    list.innerHTML = `<div class="empty-state">${currentStatus === 'open' ? '✅ Открытых тикетов нет' : 'Закрытых тикетов пока нет'}</div>`;
+    return;
+  }
+
+  list.innerHTML = ticketsCache.map(t => {
+    const info = t.tg_username ? `@${escapeHtml(t.tg_username)}` : `id${t.tg_user_id}`;
+    const email = t.email ? ` · ${escapeHtml(t.email)}` : '';
+    return `
+      <div class="ticket-card" id="ticket-${t.id}">
+        <div class="ticket-head" onclick="toggleTicket(${t.id})">
+          <div>
+            <div class="ticket-who">#${t.id} · ${escapeHtml(t.tg_name || 'Пользователь')} (${info})${email}</div>
+            <div class="ticket-meta">${fmtDate(t.created_at)} · 💬 ${t.msg_count} сообщ.</div>
+          </div>
+          <div class="ticket-right">
+            ${currentStatus === 'open' ? '<span class="pill pill-warn">открыт</span>' : '<span class="pill pill-muted">закрыт</span>'}
+          </div>
+        </div>
+        <div class="ticket-body" id="ticket-body-${t.id}"></div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function toggleTicket(id) {
+  const body = document.getElementById(`ticket-body-${id}`);
+  const isOpen = body.classList.contains('open');
+  document.querySelectorAll('.ticket-body.open').forEach(el => el.classList.remove('open'));
+  if (isOpen) return;
+
+  body.classList.add('open');
+  body.innerHTML = '<div style="color:var(--faint);font-size:.85rem">Загрузка...</div>';
+
+  try {
+    const res = await authedFetch(`/support/tickets/${id}`);
+    const ticket = await res.json();
+    renderTicketBody(id, ticket);
+  } catch (e) {
+    body.innerHTML = '<div style="color:var(--danger);font-size:.85rem">Не удалось загрузить тикет</div>';
+  }
+}
+
+function renderTicketBody(id, ticket) {
+  const body = document.getElementById(`ticket-body-${id}`);
+  const messages = ticket.messages.map(m => `
+    <div class="msg ${m.from_admin ? 'msg-admin' : 'msg-user'}">
+      ${escapeHtml(m.text)}
+      <div class="msg-time">${fmtDate(m.created_at)}</div>
+    </div>
+  `).join('');
+
+  const closeBtn = ticket.status === 'open'
+    ? `<button class="btn btn-ghost btn-sm" onclick="closeTicket(${id})">✅ Закрыть тикет</button>`
+    : '';
+
+  body.innerHTML = `
+    <div style="margin-bottom:16px">${messages}</div>
+    ${ticket.status === 'open' ? `
+      <div class="reply-form">
+        <textarea id="reply-text-${id}" placeholder="Написать ответ пользователю..."></textarea>
+        <button class="btn btn-primary" onclick="sendReply(${id})">Отправить</button>
+      </div>
+    ` : ''}
+    <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+      ${closeBtn}
+      <span id="reply-status-${id}" style="font-size:.8rem;color:var(--muted)"></span>
+    </div>
+  `;
+}
+
+async function sendReply(id) {
+  const textarea = document.getElementById(`reply-text-${id}`);
+  const text = textarea.value.trim();
+  const status = document.getElementById(`reply-status-${id}`);
+  if (!text) return;
+
+  try {
+    const res = await authedFetch(`/support/tickets/${id}/reply`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    const data = await res.json();
+    textarea.value = '';
+    status.textContent = data.delivered ? '✅ Доставлено' : '⚠️ Сохранено, но не доставлено в Telegram';
+    status.style.color = data.delivered ? 'var(--success)' : 'var(--warn)';
+    const t = await (await authedFetch(`/support/tickets/${id}`)).json();
+    renderTicketBody(id, t);
+  } catch (e) {
+    status.textContent = 'Ошибка отправки';
+    status.style.color = 'var(--danger)';
+  }
+}
+
+async function closeTicket(id) {
+  if (!confirm(`Закрыть тикет #${id}?`)) return;
+  await authedFetch(`/support/tickets/${id}/close`, { method: 'POST' });
+  loadTickets();
+}
+
+async function init() {
+  if (!token) { showLogin(); return; }
+  try {
+    const res = await authedFetch('/auth/me').catch(() => null);
+    if (res && res.ok) {
+      const me = await res.json();
+      document.getElementById('nav-email').textContent = me.email || '';
+    }
+    await loadTickets();
+    document.getElementById('loading').classList.add('hidden');
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('nav').classList.remove('hidden');
+    document.getElementById('app').classList.remove('hidden');
+  } catch (e) {
+    // showLogin уже вызван внутри authedFetch при 401/403
+  }
+}
+
+document.getElementById('login-password').addEventListener('keydown', e => {
+  if (e.key === 'Enter') adminLogin();
+});
+
+init();
+</script>
+</body>
+</html>

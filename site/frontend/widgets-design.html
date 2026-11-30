@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>NEXALINK — макет виджетов</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef0f3;font-family:Inter,system-ui,sans-serif;color:#0a1f3a}
+h1{font-size:24px;margin:28px 24px 4px} .lead{margin:0 24px 24px;color:#566074}
+.row{display:flex;flex-wrap:wrap;gap:28px;padding:0 24px 40px;justify-content:center}
+.shot{display:flex;flex-direction:column;align-items:center;gap:10px}
+.cap{font-size:14px;color:#566074;font-weight:500}
+
+/* телефон */
+.phone{width:300px;height:640px;border-radius:40px;background:#11151c;padding:10px;box-shadow:0 24px 50px -20px rgba(10,31,58,.45)}
+.scr{position:relative;width:100%;height:100%;border-radius:31px;overflow:hidden;display:flex;flex-direction:column;
+  --bg:#fff;--bg2:#f5f6f8;--card:#fff;--text:#0a1f3a;--muted:#566074;--faint:#8b93a3;--line:#e6e8ec;--btn:#0a1f3a;--btntext:#fff;--accent:#ee451b;--soft:#fdeee8;--ok:#1d9a54;--oksoft:#e3f4ea;
+  background:var(--bg);color:var(--text)}
+.scr.dark{--bg:#0f1218;--bg2:#151922;--card:#181d27;--text:#eceff4;--muted:#a2aab8;--faint:#6e7686;--line:#242a35;--btn:#eceff4;--btntext:#0f1218;--accent:#ff6a3d;--soft:#2b1a14;--ok:#4cc884;--oksoft:#14281d}
+.status{height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:11px;font-weight:600}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 14px 4px}
+.ib{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--text)}
+.ib svg{width:22px;height:22px}
+.brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:15px;letter-spacing:.04em}
+.brand img{width:22px;height:22px;border-radius:6px}
+.body{flex:1;display:flex;flex-direction:column;padding:0 18px 18px}
+
+/* кнопка подключения */
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.power{position:relative;width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:var(--btn);color:var(--btntext);
+  box-shadow:0 18px 36px -14px rgba(10,31,58,.55)}
+.power svg{width:54px;height:54px}
+.power.on{background:var(--ok);color:#fff;box-shadow:0 0 0 14px var(--oksoft),0 18px 36px -14px rgba(29,154,84,.6)}
+.state{text-align:center}
+.state b{display:block;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.state span{font-size:13px;color:var(--muted)}
+.state b.ok{color:var(--ok)}
+.pills{display:flex;gap:5px;justify-content:center;flex-wrap:nowrap}
+.pill{font-size:10px;white-space:nowrap;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--bg2);color:var(--muted);display:inline-flex;gap:5px;align-items:center}
+.pill i{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block}
+
+/* карточка сервера */
+.server{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.flag{width:38px;height:38px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font-size:19px;flex:none}
+.server .t{flex:1;min-width:0}
+.server small{display:block;font-size:11px;color:var(--faint);font-weight:500}
+.server b{font-size:15px}
+.ping{font-size:12px;font-weight:600;color:var(--ok)}
+.chev{color:var(--faint)}
+
+/* первый запуск */
+.welcome{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:0 6px}
+.welcome .logo{width:64px;height:64px;border-radius:18px;margin-bottom:6px}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.welcome h2{margin:0;font-size:27px;line-height:1.15;letter-spacing:-.02em}
+.welcome p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:999px;background:var(--btn);color:var(--btntext);font-weight:600;font-size:16px}
+.btn.line{background:transparent;color:var(--text);border:1.5px solid var(--line)}
+.link{text-align:center;font-size:13px;font-weight:600;color:var(--muted)}
+.note{font-size:12px;color:var(--faint);display:flex;gap:6px;align-items:center}
+.note svg{width:14px;height:14px;color:var(--ok)}
+
+/* шторка выбора сервера */
+.dim{position:absolute;inset:0;background:rgba(10,15,25,.38)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 16px 18px}
+.grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.sheet h3{margin:0 0 10px;font-size:17px}
+.opt{display:flex;align-items:center;gap:12px;padding:10px 6px;border-radius:14px}
+.opt.sel{background:var(--bg2)}
+.opt .t{flex:1}
+.opt b{font-size:14px;display:block}
+.opt small{font-size:11px;color:var(--faint)}
+.check{width:20px;height:20px;border-radius:50%;background:var(--btn);color:var(--btntext);display:grid;place-items:center}
+.check svg{width:12px;height:12px}
+.sep{height:1px;background:var(--line);margin:4px 6px}
+
+/* мой доступ */
+.page h2{margin:6px 0 4px;font-size:22px}
+.page p{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.5}
+.card{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:14px;margin-bottom:12px}
+.mono{font:12px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--bg2);padding:10px;border-radius:10px;margin:8px 0 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two .btn{height:44px;font-size:14px}
+.rowline{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:6px 0}
+.rowline span{color:var(--muted)}
+.switch{width:40px;height:24px;border-radius:12px;background:var(--ok);position:relative}
+.switch::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+
+
+/* карточки на главном */
+.center.tight{gap:10px;justify-content:center}
+.power.sm{width:124px;height:124px}.power.sm svg{width:44px;height:44px}
+.power.sm.on{box-shadow:0 0 0 11px var(--oksoft),0 14px 30px -12px rgba(29,154,84,.6)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.mini{border:1px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--card)}
+.mini small{display:block;font-size:10px;font-weight:600;color:var(--faint);letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.mini .v{font-size:15px;font-weight:700;white-space:nowrap}
+.mini .v span{font-size:11px;font-weight:600;color:var(--muted)}
+.mini .sub{font-size:11px;color:var(--muted);margin-top:2px}
+.spark{height:22px;margin-top:6px;display:flex;align-items:flex-end;gap:2px}
+.spark i{flex:1;background:var(--ok);opacity:.35;border-radius:2px}
+.ipcard{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
+.ipcard .t{flex:1}.ipcard small{font-size:10px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.04em}
+.ipcard b{display:block;font-size:14px}.ipcard .mono2{font:12px ui-monospace,Menlo,monospace;color:var(--muted)}
+.okdot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px var(--oksoft)}
+
+/* рабочий стол */
+.home{background:linear-gradient(160deg,#6d8fb3 0%,#a7b8cf 45%,#e3c9b8 100%)}
+.home .status{color:#fff}
+.hgrid{padding:18px 16px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 10px}
+.app{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.app i{width:46px;height:46px;border-radius:13px;background:rgba(255,255,255,.85);display:block}
+.w41{grid-column:span 4;background:rgba(255,255,255,.94);border-radius:22px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px -10px rgba(0,0,0,.35)}
+.w41 .t{flex:1;min-width:0}.w41 b{font-size:14px;display:block;color:#0a1f3a}.w41 small{font-size:11px;color:#566074}
+.w41 .sp{font-size:11px;color:#1d9a54;font-weight:600}
+.wbtn{width:48px;height:48px;border-radius:50%;background:#1d9a54;color:#fff;display:grid;place-items:center;box-shadow:0 0 0 6px #e3f4ea}
+.wbtn svg{width:22px;height:22px}.wbtn.off{background:#0a1f3a;box-shadow:none}
+.w11{background:rgba(255,255,255,.94);border-radius:22px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 8px 24px -10px rgba(0,0,0,.35)}
+.w11 .wbtn{width:40px;height:40px;box-shadow:0 0 0 5px #e3f4ea}
+.w11 span{font-size:9px;font-weight:700;color:#1d9a54}
+.dock{position:absolute;bottom:14px;left:16px;right:16px;background:rgba(255,255,255,.35);border-radius:24px;padding:10px;display:flex;justify-content:space-around}
+.dock i{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.85)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></g></symbol>
+  <symbol id="power" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></g></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<h1>NEXALINK — виджеты</h1>
+<p class="lead">Карточки на главном экране приложения и виджеты Android на рабочем столе.</p>
+<div class="row">
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="status"><span>12:32</span><span>VPN ●●● 85%</span></div>
+    <div class="top"><div class="ib"><svg><use href="#menu"/></svg></div><div class="brand"><img src="/assets/gagarin-icon.png" alt="">NEXALINK</div><div class="ib"><svg><use href="#key"/></svg></div></div>
+    <div class="body">
+      <div class="center tight">
+        <div class="power sm on"><svg><use href="#power"/></svg></div>
+        <div class="state"><b class="ok">Подключено</b><span>00:12:48</span></div>
+        <div class="pills"><span class="pill"><i></i>Реклама блокируется</span><span class="pill"><i></i>РФ-сайты напрямую</span></div>
+      </div>
+      <div class="cards">
+        <div class="mini"><small>Скорость</small><div class="v">↓ 24,6 <span>Мбит/с</span></div><div class="sub">↑ 1,2 Мбит/с</div><div class="spark"><i style="height:30%"></i><i style="height:45%"></i><i style="height:38%"></i><i style="height:60%"></i><i style="height:72%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:64%"></i><i style="height:90%"></i><i style="height:70%"></i><i style="height:58%"></i><i style="height:76%"></i></div></div>
+        <div class="mini"><small>Трафик</small><div class="v">312 <span>МБ</span></div><div class="sub">за подключение</div><div class="sub" style="margin-top:8px">Сегодня: <b>1,4 ГБ</b></div></div>
+      </div>
+      <div class="ipcard"><div class="okdot"></div><div class="t"><small>Ваш IP для сайтов</small><b>🇫🇮 Финляндия</b></div><span class="mono2">203.0.113.19</span></div>
+      <div class="server"><div class="flag">🇫🇮</div><div class="t"><small>Сервер</small><b>Финляндия 1</b></div><span class="ping">38 мс</span><span class="chev">›</span></div>
+    </div></div></div><div class="cap">Главный · подключено</div></div>
+  <div class="shot"><div class="phone"><div class="scr dark">
+    <div class="status"><span>12:32</span><span>VPN ●●● 85%</span></div>
+    <div class="top"><div class="ib"><svg><use href="#menu"/></svg></div><div class="brand"><img src="/assets/gagarin-icon.png" alt="">NEXALINK</div><div class="ib"><svg><use href="#key"/></svg></div></div>
+    <div class="body">
+      <div class="center tight">
+        <div class="power sm on"><svg><use href="#power"/></svg></div>
+        <div class="state"><b class="ok">Подключено</b><span>00:12:48</span></div>
+        <div class="pills"><span class="pill"><i></i>Реклама блокируется</span><span class="pill"><i></i>РФ-сайты напрямую</span></div>
+      </div>
+      <div class="cards">
+        <div class="mini"><small>Скорость</small><div class="v">↓ 24,6 <span>Мбит/с</span></div><div class="sub">↑ 1,2 Мбит/с</div><div class="spark"><i style="height:30%"></i><i style="height:45%"></i><i style="height:38%"></i><i style="height:60%"></i><i style="height:72%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:64%"></i><i style="height:90%"></i><i style="height:70%"></i><i style="height:58%"></i><i style="height:76%"></i></div></div>
+        <div class="mini"><small>Трафик</small><div class="v">312 <span>МБ</span></div><div class="sub">за подключение</div><div class="sub" style="margin-top:8px">Сегодня: <b>1,4 ГБ</b></div></div>
+      </div>
+      <div class="ipcard"><div class="okdot"></div><div class="t"><small>Ваш IP для сайтов</small><b>🇩🇪 Германия</b></div><span class="mono2">203.0.113.18</span></div>
+      <div class="server"><div class="flag">🇩🇪</div><div class="t"><small>Сервер</small><b>Германия</b></div><span class="ping">52 мс</span><span class="chev">›</span></div>
+    </div></div></div><div class="cap">То же в тёмной теме</div></div>
+  <div class="shot"><div class="phone"><div class="scr home" style="position:relative">
+    <div class="status"><span>12:40</span><span>VPN ●●● 84%</span></div>
+    <div class="hgrid">
+      <div class="w41"><img src="/assets/gagarin-icon.png" style="width:34px;height:34px;border-radius:10px" alt=""><div class="t"><b>Подключено · Финляндия 1</b><small>NEXALINK · <span class="sp">↓ 24,6 Мбит/с</span></small></div><div class="wbtn"><svg><use href="#power"/></svg></div></div>
+      <div class="w11"><div class="wbtn"><svg><use href="#power"/></svg></div><span>NEXALINK</span></div>
+      <div class="app"><i></i>Почта</div><div class="app"><i></i>Карты</div><div class="app"><i></i>Фото</div>
+      <div class="app"><i></i>Музыка</div><div class="app"><i></i>Камера</div><div class="app"><i></i>Заметки</div><div class="app"><i></i>Погода</div>
+    </div>
+    <div class="dock"><i></i><i></i><i></i><i></i></div>
+  </div></div><div class="cap">Рабочий стол: 4×1 и 1×1 · подключено</div></div>
+  <div class="shot"><div class="phone"><div class="scr home" style="position:relative">
+    <div class="status"><span>12:45</span><span>●●● 84%</span></div>
+    <div class="hgrid">
+      <div class="w41"><img src="/assets/gagarin-icon.png" style="width:34px;height:34px;border-radius:10px" alt=""><div class="t"><b>Не подключено</b><small>NEXALINK · нажмите, чтобы включить</small></div><div class="wbtn off"><svg><use href="#power"/></svg></div></div>
+      <div class="w11"><div class="wbtn off"><svg><use href="#power"/></svg></div><span style="color:#0a1f3a">NEXALINK</span></div>
+      <div class="app"><i></i>Почта</div><div class="app"><i></i>Карты</div><div class="app"><i></i>Фото</div>
+      <div class="app"><i></i>Музыка</div><div class="app"><i></i>Камера</div><div class="app"><i></i>Заметки</div><div class="app"><i></i>Погода</div>
+    </div>
+    <div class="dock"><i></i><i></i><i></i><i></i></div>
+  </div></div><div class="cap">Рабочий стол · отключено</div></div>
+</div></body></html>

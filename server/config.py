@@ -10,6 +10,11 @@ PUBLIC_URL = os.getenv("PANEL_PUBLIC_URL", "http://127.0.0.1:8000").rstrip("/")
 # домен (например https://sub.example.com), проксируя его на <PUBLIC_URL>/sub/
 SUB_PUBLIC_URL = os.getenv("SUB_PUBLIC_URL", PUBLIC_URL + "/sub").rstrip("/")
 
+# Дополнительные хосты, по которым открывается страница подписки: если запрос пришёл
+# на такой хост, ссылки и QR в странице строятся по нему, а не по SUB_PUBLIC_URL.
+# Нужно на случай недоступности основного домена (например, авария DNS у регистратора).
+SUB_ALIAS_HOSTS = {h.strip().lower() for h in os.getenv("SUB_ALIAS_HOSTS", "").split(",") if h.strip()}
+
 # Первый админ создаётся из этих переменных при пустой базе
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
@@ -32,6 +37,6 @@ PUBLIC_CORS_ORIGINS = {o.strip() for o in os.getenv("PUBLIC_CORS_ORIGINS", "").s
 APP_NAME            = os.getenv("APP_NAME", "NEXALINK")
 APP_PACKAGE         = os.getenv("APP_PACKAGE", "online.nexalink.app.fdroid")
 APP_SCHEME          = os.getenv("APP_SCHEME", "nexalink")
-APP_DOWNLOAD_URL    = os.getenv("APP_DOWNLOAD_URL", "https://nexalink.online/dl/nexalink-test.apk")
+APP_DOWNLOAD_URL    = os.getenv("APP_DOWNLOAD_URL", "https://nexalink.online/dl/nexalink.apk")
 # true — без заголовка x-hwid подписка не выдаётся пользователям с лимитом устройств
 HWID_STRICT         = os.getenv("HWID_STRICT", "false").lower() == "true"
