@@ -337,7 +337,7 @@ label.f>span{display:block;color:var(--text-2);font-size:12.5px;font-weight:500;
       <nav class="nav">
         <a data-page="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Обзор</a>
         <a data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>Статистика</a>
-        <a data-page="totp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;flex:none"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>2FA</a>
+        <a data-page="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h10M4 19h7"/><circle cx="18" cy="17" r="3"/></svg>Журнал</a><a data-page="totp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;flex:none"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>2FA</a>
         <a data-page="abuse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;flex:none"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>Аудит</a>
         <a data-page="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-2-6-5-7"/></svg>Пользователи</a>
         <a data-page="nodes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>Ноды</a>
@@ -412,10 +412,89 @@ async function go(p){
   page=p; location.hash=p; clearInterval(timer);
   document.querySelectorAll(".nav a[data-page]").forEach(a=>a.classList.toggle("on",a.dataset.page===p));
   if(!protocols.length) protocols = await api("GET","/api/protocols").catch(()=>[]);
-  const fn = {dash,stats,users,nodes,settings,abuse:abusePage,totp:totpPage}[p]||dash;
+  const fn = {dash,stats,log:logPage,users,nodes,settings,abuse:abusePage,totp:totpPage}[p]||dash;
   await fn().catch(e=>toast(e.message));
   if(p==="dash"||p==="nodes") timer=setInterval(()=>fn(true).catch(()=>{}),15000);
   if(p==="stats") timer=setInterval(()=>fn(true).catch(()=>{}),60000);
+  if(p==="log") timer=setInterval(()=>fn(true).catch(()=>{}),30000);
+}
+
+
+/* ===== журнал подключений ===== */
+let logDays = 7, logUser = '', logIp = '', logRows = [], logOnline = 0;
+
+function logDur(a, b){
+  if(!a || !b) return '—';
+  const s = Math.max(0, Math.round((new Date(b) - new Date(a))/1000));
+  if(s < 60) return s + ' с';
+  const m = Math.floor(s/60);
+  if(m < 60) return m + ' мин';
+  return Math.floor(m/60) + ' ч ' + (m%60) + ' мин';
+}
+
+function logTable(){
+  if(!logRows.length) return '<div class="empty" style="padding:32px">За это время записей нет. Журнал пополняется, когда сессия закрывается — обычно в течение 10 минут после отключения.</div>';
+  return '<table class="tbl"><thead><tr><th>Начало</th><th>Пользователь</th><th>IP</th><th class="hide-m">Нода</th><th class="hide-m">Длительность</th><th>Трафик</th></tr></thead><tbody>' +
+    logRows.map(r => {
+      const t = new Date(r.started_at);
+      const when = isNaN(t) ? esc(r.started_at) : t.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+      const bytes = (r.bytes_up||0) + (r.bytes_down||0);
+      return '<tr>' +
+        '<td data-label="Начало">' + when + '</td>' +
+        '<td data-label="Пользователь"><b>' + esc(r.username||'—') + '</b></td>' +
+        '<td data-label="IP"><span class="mono">' + esc(r.ip||'—') + '</span></td>' +
+        '<td class="hide-m" data-label="Нода">' + esc(r.node_name||'—') + '</td>' +
+        '<td class="hide-m" data-label="Длительность">' + logDur(r.started_at, r.ended_at) + '</td>' +
+        '<td data-label="Трафик">' + fmtBytes(bytes) + '</td>' +
+      '</tr>';
+    }).join('') + '</tbody></table>';
+}
+
+async function logPage(quiet){
+  const [conn, st] = await Promise.all([
+    api('GET', '/api/system/connections?days=' + logDays + '&limit=500' + (logUser ? '&user=' + encodeURIComponent(logUser) : '') + (logIp ? '&ip=' + encodeURIComponent(logIp) : '')),
+    api('GET', '/api/system/stats').catch(() => null)
+  ]);
+  logRows = conn.rows || [];
+  if (st) logOnline = st.onlineUsers || 0;
+  const csv = () => downloadCsv();
+  $('#main').innerHTML = `
+    <div class="topline"><h1>Журнал подключений</h1><span class="muted">хранится 90 дней</span></div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="toolbar" style="align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="pill good">Сейчас онлайн: ${logOnline}</span>
+        <input id="logUser" placeholder="логин или uuid" value="${esc(logUser)}" style="max-width:220px">
+        <input id="logIp" placeholder="IP-адрес" value="${esc(logIp)}" style="max-width:170px">
+        <select id="logDays">
+          <option value="1"${logDays===1?' selected':''}>за сутки</option>
+          <option value="7"${logDays===7?' selected':''}>за 7 дней</option>
+          <option value="30"${logDays===30?' selected':''}>за 30 дней</option>
+        </select>
+        <button class="btn btn-sm" id="logCsv">Скачать CSV</button>
+        <button class="btn btn-sm btn-ghost" id="logReset">Сбросить</button>
+      </div>
+      <div class="muted" style="font-size:12.5px;margin-top:8px">
+        В журнал попадают завершённые сессии: строка появляется, когда клиент отключился. Люди «онлайн сейчас» считаются отдельно — статус за последние 3 минуты.
+      </div>
+    </div>
+    <div class="card">${logTable()}</div>`;
+  $('#logDays').onchange = e => { logDays = +e.target.value; logPage(); };
+  $('#logUser').onchange = e => { logUser = e.target.value.trim(); logPage(); };
+  $('#logIp').onchange = e => { logIp = e.target.value.trim(); logPage(); };
+  $('#logReset').onclick = () => { logUser=''; logIp=''; logDays=7; logPage(); };
+  $('#logCsv').onclick = csv;
+}
+
+async function downloadCsv(){
+  const qs = 'days=' + logDays + (logUser ? '&user=' + encodeURIComponent(logUser) : '') + (logIp ? '&ip=' + encodeURIComponent(logIp) : '');
+  const r = await fetch('/api/system/connections.csv?' + qs, {headers: {Authorization: 'Bearer ' + token}});
+  if(!r.ok){ toast('Не удалось выгрузить'); return; }
+  const blob = await r.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'connections.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 /* ===== аудит прямо в панели ===== */
